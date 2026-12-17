@@ -3,17 +3,26 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+/// Receives the final position if the platform provides it on dismissal.
 typedef FVideoPictureInPictureStopped =
     FutureOr<void> Function(Duration? finalPosition);
+
+/// Return true after restoring the inline player from the supplied snapshot.
 typedef FVideoPictureInPictureRestoreRequested =
     FutureOr<bool> Function(FVideoPictureInPictureSnapshot snapshot);
+
+/// Receives playback state when the system enters or restores a session.
 typedef FVideoPictureInPictureLifecycleCallback =
     FutureOr<void> Function(FVideoPictureInPictureSnapshot snapshot);
+
+/// Handles a playback command from the system picture-in-picture controls.
 typedef FVideoPictureInPictureActionCallback =
     FutureOr<void> Function(FVideoPictureInPictureAction action);
 
+/// Commands the system can send to the inline player.
 enum FVideoPictureInPictureAction { play, pause }
 
+/// Playback state captured during a picture-in-picture transition.
 @immutable
 final class FVideoPictureInPictureSnapshot {
   const FVideoPictureInPictureSnapshot({
@@ -24,8 +33,13 @@ final class FVideoPictureInPictureSnapshot {
     required this.muted,
   });
 
+  /// Elapsed playback time in the current clip.
   final Duration position;
+
+  /// Whether playback was running when the snapshot was taken.
   final bool playing;
+
+  /// Playback rate, where 1.0 is normal speed.
   final double speed;
 
   /// Normalized player gain in the inclusive range from 0 to 1.
@@ -33,6 +47,8 @@ final class FVideoPictureInPictureSnapshot {
   /// [muted] remains separate so a muted session can remember the gain that
   /// should be restored when it is unmuted.
   final double volume;
+
+  /// Whether audio is muted independently of [volume].
   final bool muted;
 }
 
@@ -57,6 +73,7 @@ final class _FVideoPictureInPictureSession {
 
 enum _PictureInPictureBackend { activePlayer, nativePlatform }
 
+/// Manages native picture-in-picture sessions by their application-defined IDs.
 class FVideoPictureInPicture {
   FVideoPictureInPicture._();
 
@@ -67,6 +84,7 @@ class FVideoPictureInPicture {
   static final Map<String, _PictureInPictureBackend> _backendById = {};
   static bool _handlerAttached = false;
 
+  /// Whether the current platform has a native implementation.
   static bool get isSupportedPlatform =>
       !kIsWeb &&
       switch (defaultTargetPlatform) {
@@ -82,6 +100,7 @@ class FVideoPictureInPicture {
   static bool get keepsFlutterPlayerInActivity =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// Checks device availability before showing a picture-in-picture action.
   static Future<bool> isSupported() async {
     if (!isSupportedPlatform) return false;
     _attachHandler();
@@ -92,6 +111,7 @@ class FVideoPictureInPicture {
     }
   }
 
+  /// Prepares and starts a session, releasing it if the platform declines.
   static Future<bool> start({
     required String id,
     required Uri uri,
@@ -150,6 +170,7 @@ class FVideoPictureInPicture {
     return true;
   }
 
+  /// Registers callbacks and prepares a session without entering it yet.
   static Future<bool> prepare({
     required String id,
     required Uri uri,
@@ -206,6 +227,7 @@ class FVideoPictureInPicture {
     }
   }
 
+  /// Enters the session created by [prepare] using the latest playback state.
   static Future<bool> startPrepared({
     required String id,
     required Duration position,
@@ -242,6 +264,7 @@ class FVideoPictureInPicture {
     }
   }
 
+  /// Updates a prepared session as the inline player changes.
   static Future<void> updatePrepared({
     required String id,
     required Duration position,
@@ -275,6 +298,7 @@ class FVideoPictureInPicture {
     } catch (_) {}
   }
 
+  /// Releases the prepared session and its callbacks for [id].
   static Future<void> cancelPrepared(String id) async {
     if (!isSupportedPlatform) return;
     _backendById.remove(id);
@@ -285,6 +309,7 @@ class FVideoPictureInPicture {
     } catch (_) {}
   }
 
+  /// Asks the system to close the active picture-in-picture window.
   static Future<void> stop() async {
     if (!isSupportedPlatform) return;
     _attachHandler();
