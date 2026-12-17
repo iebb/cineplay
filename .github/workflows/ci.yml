@@ -37,12 +37,10 @@ jobs:
           test -f LICENSE
           test -f THIRD_PARTY_NOTICES.md
           test -f packages/cineplay_linux/LICENSE
-          test -f third_party/fc_native_video_thumbnail/LICENSE
-          # The vendored thumbnail plugin exists to keep FFmpeg 6 out of Linux
-          # bundles, so it must not regain a Linux platform.
-          if grep -Eq '^[[:space:]]+linux:' third_party/fc_native_video_thumbnail/pubspec.yaml \
-            || [ -e third_party/fc_native_video_thumbnail/linux ]; then
-            echo 'fc_native_video_thumbnail must not declare a Linux plugin' >&2
+          test -f packages/cineplay/THIRD_PARTY_NOTICES.md
+          # Native previews must not pull FFmpeg back into Linux bundles.
+          if grep -q 'fc_native_video_thumbnail:' packages/cineplay/{,example/}pubspec.yaml; then
+            echo 'Use the built-in thumbnail implementation' >&2
             exit 1
           fi
           if find . -type f \( -name '*.so' -o -name '*.dll' -o -name '*.dylib' -o -name '*.a' \) -print -quit | grep -q .; then
@@ -72,9 +70,12 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Build web example
+      - name: Test player and platform fallbacks in Chrome
+        working-directory: ${{ env.CORE }}
+        run: flutter test --platform chrome --wasm test/video_source_test.dart test/video_player_core_test.dart
+      - name: Build WebAssembly and JavaScript example
         working-directory: ${{ env.EXAMPLE }}
-        run: flutter build web --release
+        run: flutter build web --release --wasm
 
   android:
     runs-on: ubuntu-latest

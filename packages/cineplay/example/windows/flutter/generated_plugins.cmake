@@ -3,7 +3,7 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  fc_native_video_thumbnail
+  cineplay
   multi_window_manager
   video_player_win
 )

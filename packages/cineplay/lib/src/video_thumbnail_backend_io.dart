@@ -1,12 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail.dart';
-import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail_platform_interface.dart';
+import 'package:flutter/services.dart';
 
 import 'video_source.dart';
 
-final _thumbnailPlugin = FcNativeVideoThumbnail();
+const _thumbnailChannel = MethodChannel('cineplay/thumbnail');
 
 Future<Uint8List?> generateThumbnail({
   required FVideoSource source,
@@ -18,33 +16,27 @@ Future<Uint8List?> generateThumbnail({
     return Future<Uint8List?>.value();
   }
 
-  // fc_native_video_thumbnail has no Linux implementation in this build; a
-  // backend adapter can supply one through FVideoThumbnail.platformProvider.
-  if (Platform.isLinux) return null;
+  if (!Platform.isAndroid &&
+      !Platform.isIOS &&
+      !Platform.isMacOS &&
+      !Platform.isWindows) {
+    return null;
+  }
 
   final network = source.kind == FVideoSourceKind.network;
   if (network && Platform.isWindows) return null;
   if (Platform.isWindows && position > Duration.zero) return null;
 
-  var location = source.location;
-  var sourceIsUri = network;
-  if (source.kind == FVideoSourceKind.file && Platform.isAndroid) {
-    location = Uri.file(source.location).toString();
-    sourceIsUri = true;
-  }
-
   try {
-    return await _thumbnailPlugin.saveThumbnailToBytes(
-      srcFile: location,
-      srcFileUri: sourceIsUri,
-      width: maxWidth,
-      height: (maxWidth * 9 / 16).round(),
-      quality: quality,
-      at: FcVideoThumbnailTime(
-        position.inMilliseconds,
-        FcVideoThumbnailTimeUnit.milliseconds,
-      ),
-    );
+    return await _thumbnailChannel
+        .invokeMethod<Uint8List>('saveThumbnailToBytes', {
+          'srcFile': source.location,
+          'srcFileUri': network,
+          'width': maxWidth,
+          'height': (maxWidth * 9 / 16).round(),
+          'quality': quality,
+          'atUs': position.inMicroseconds,
+        });
   } on Object {
     // A missing platform codec, an inaccessible URI, or an unsupported format
     // must not interrupt seeking. Hosts can inject a source-specific provider.

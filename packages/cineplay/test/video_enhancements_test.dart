@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:video_player/video_player.dart';
+import 'package:cineplay/video_player.dart';
 
 class _StubController extends ValueNotifier<VideoPlayerValue>
     implements VideoPlayerController {

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:cineplay/cineplay.dart';
 import 'package:cineplay_pip/cineplay_pip.dart';
-import 'package:video_player/video_player.dart';
+import 'package:cineplay/video_player.dart';
 
 import 'example_sources.dart';
 

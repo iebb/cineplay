@@ -1,9 +1,80 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cineplay/cineplay.dart';
-import 'package:video_player/video_player.dart';
+import 'package:cineplay/video_player.dart';
 
 void main() {
   group('FVideoSource', () {
+    test('network and asset controllers preserve the source type', () {
+      final network = const FVideoSource.network(
+        'https://media.example/video.mp4',
+      ).createController();
+      final asset = const FVideoSource.asset(
+        'videos/intro.mp4',
+      ).createController();
+      addTearDown(network.dispose);
+      addTearDown(asset.dispose);
+
+      expect(network.dataSourceType, DataSourceType.network);
+      expect(asset.dataSourceType, DataSourceType.asset);
+    });
+
+    test('file controllers are available only on native platforms', () {
+      const source = FVideoSource.file('/tmp/video.mp4');
+      if (kIsWeb) {
+        expect(() => source.createController(), throwsUnsupportedError);
+      } else {
+        final controller = source.createController();
+        addTearDown(controller.dispose);
+        expect(controller.dataSourceType, DataSourceType.file);
+      }
+    });
+
+    if (kIsWeb) {
+      test('browser decodes, seeks, plays and pauses a local clip', () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final controller = const FVideoSource.network(_clip).createController();
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        expect(controller.value.size.width, 16);
+        expect(controller.value.duration, const Duration(seconds: 2));
+        await controller.setLooping(true);
+        await controller.setVolume(0);
+        await controller.setPlaybackSpeed(1.5);
+        await controller.seekTo(const Duration(milliseconds: 500));
+        expect(controller.value.position.inMilliseconds, closeTo(500, 5));
+        expect(controller.value.isLooping, isTrue);
+        expect(controller.value.volume, 0);
+        expect(controller.value.playbackSpeed, 1.5);
+        await controller.play();
+        expect(controller.value.isPlaying, isTrue);
+        await controller.pause();
+        expect(controller.value.isPlaying, isFalse);
+      });
+
+      test('bad browser media reports an error and can be disposed', () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final controller = const FVideoSource.network(
+          'data:video/webm;base64,AA==',
+        ).createController();
+        addTearDown(controller.dispose);
+        await expectLater(controller.initialize(), throwsStateError);
+        expect(controller.value.hasError, isTrue);
+      });
+
+      test('web bypasses native windows and thumbnail plugins', () async {
+        expect(fVideoSupportsDesktopVideoWindows, isFalse);
+        expect(await FVideoDesktopWindows.initialize(const []), isNull);
+        expect(
+          await FVideoThumbnail.generate(
+            source: 'https://media.example/video.mp4',
+            position: Duration.zero,
+          ),
+          isNull,
+        );
+      });
+    }
+
     test('network source retains request and playback configuration', () {
       final captions = Future<ClosedCaptionFile>.value(
         _EmptyClosedCaptionFile(),
@@ -74,3 +145,20 @@ class _EmptyClosedCaptionFile extends ClosedCaptionFile {
   @override
   List<Caption> get captions => const [];
 }
+
+// Four black VP8 frames, generated locally to exercise the browser decoder
+// without a remote media server. ffmpeg -f lavfi -i color=black:s=16x16:r=2:d=2
+// -c:v libvpx -map_metadata -1 -flags:v +bitexact -fflags +bitexact clip.webm
+const _clip =
+    'data:video/webm;base64,'
+    'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAHwEU2bdLpN'
+    'u4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggETTbuMU6uEHFO7a1Os'
+    'ggHa7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrX'
+    'sYMPQkBNgIRMYXZmV0GETGF2ZkSJiECfQAAAAAAAFlSua8iuAQAAAAAAAD/XgQFzxYgAAAAA'
+    'AAAAAZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgkLCBELqBEJqBAlWwhFW5gQES'
+    'VMNn0HNzzWPAi2PFiAAAAAAAAAABZ8iYRaOHRU5DT0RFUkSHi0xhdmMgbGlidnB4Z8ihRaOI'
+    'RFVSQVRJT05Eh5MwMDowMDowMi4wMDAwMDAwMDAAH0O2de3ngQCjo4EAAIAQAgCdASoQABAA'
+    'AEcIhYWIhYSIAgIADA1gAP7/q1CAo5WBAfQAsQEABRCsABgAGFgv9AAIAACjlYED6ACxAQAF'
+    'EKwAGAAYWC/0AAgAAKOVgQXcALEBAAUQrAAYABhYL/QACAAAHFO7a5G7j7OBALeK94EB8YIB'
+    'aPCBAw==';

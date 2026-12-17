@@ -5,8 +5,9 @@
 [![Flutter SDK used in CI](https://img.shields.io/badge/Flutter-3.44.2-02569B?logo=flutter)](.github/workflows/ci.yml)
 [![BSD 3-Clause](https://img.shields.io/github/license/iebb/cineplay)](LICENSE)
 
-Cineplay adds controls, chapter markers, and scrub previews to Flutter’s
-[`video_player`](https://pub.dev/packages/video_player). Use the built-in
+Cineplay adds controls, chapter markers, and scrub previews to Flutter apps.
+Native builds use [`video_player`](https://pub.dev/packages/video_player).
+JavaScript and WebAssembly builds use the browser’s video element directly. Use the built-in
 controls or supply your own while keeping the same playback state, gestures,
 and keyboard shortcuts. The widgets work without Material or Cupertino.
 
@@ -14,9 +15,7 @@ and keyboard shortcuts. The widgets work without Material or Cupertino.
 
 ## Play a video
 
-For the published core package, run `flutter pub add cineplay`. To use the
-native playback setup from [Mithka](https://github.com/iebb/mithka), see
-[the Git dependencies below](#use-the-native-plugins-from-git).
+Run `flutter pub add cineplay` and add the [backend for your platform](#choose-a-platform).
 
 Place this widget in a bounded area of your Flutter app. The sample uses
 Flutter’s short bee video and waits for the viewer to press play.
@@ -55,41 +54,33 @@ For local media, use `FVideoSource.file` on native platforms or
 | macOS | AVFoundation | AVKit picture-in-picture and separate windows |
 | Windows | [video_player_win](https://pub.dev/packages/video_player_win) | Separate windows and always-on-top playback |
 | Linux | [cineplay_linux](packages/cineplay_linux) with GStreamer | Separate windows and always-on-top playback |
-| Web | Browser video | Browser codec and autoplay rules apply |
+| Web | Browser video (JavaScript or WebAssembly) | Browser codec and autoplay rules apply |
 
 Codec support depends on the platform. On Linux, install the
 [GStreamer development and playback packages](packages/cineplay_linux/README.md).
 The Linux backend accepts file and HTTP(S) URIs without custom headers.
 For other targets, supply a compatible `video_player` implementation.
 
-## Use the native plugins from Git
-
-The pub.dev badge shows the published core version. The Git revision below
-also includes the Linux plugin and the native-only picture-in-picture update.
-It requires no MDK key. Keep the same revision for each package you use.
+## Optional plugins
 
 ```yaml
 dependencies:
-  cineplay:
-    git:
-      url: https://github.com/iebb/cineplay.git
-      ref: dc6badc299cc3448fca3a027b7774fc670303142
-      path: packages/cineplay
-  cineplay_pip:
-    git:
-      url: https://github.com/iebb/cineplay.git
-      ref: dc6badc299cc3448fca3a027b7774fc670303142
-      path: packages/cineplay_pip
+  cineplay: ^0.8.0
+  cineplay_pip: ^0.8.0
+  video_player_win: ^3.3.2
   cineplay_linux:
     git:
       url: https://github.com/iebb/cineplay.git
-      ref: dc6badc299cc3448fca3a027b7774fc670303142
+      ref: v0.8.0
       path: packages/cineplay_linux
 ```
 
-For Linux distribution, the [example manifest](packages/cineplay/example/pubspec.yaml)
-also overrides the thumbnail plugin to avoid linking the build machine’s
-FFmpeg libraries. Supply a thumbnail provider if you need previews on Linux.
+Cineplay includes native thumbnails on Android, iOS, macOS and Windows.
+Linux builds no longer need a thumbnail dependency override. Supply
+`thumbnailProvider` for scrub previews on Linux and Web.
+
+For custom controllers in cross-platform apps, import
+`package:cineplay/video_player.dart`. See the [migration notes](packages/cineplay/README.md#controller-imports).
 
 ## Customize the player
 

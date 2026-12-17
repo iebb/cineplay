@@ -1,5 +1,8 @@
-## Unreleased
+## 0.8.0
 
+- Declare Android, iOS, Linux, macOS, Web, and Windows support. Document desktop playback plugins and test WebAssembly in Chrome.
+- Use the browser video element directly for JavaScript and WebAssembly. Web apps supplying controllers, options or captions should import `package:cineplay/video_player.dart`. Native controller types stay the same.
+- Update native playback to `video_player` 2.14.1. Include native thumbnails in Cineplay and drop the `fc_native_video_thumbnail` dependency and Linux override.
 - Add `CineplayTheme` / `CineplayThemeData`: one inherited theme for the player chrome, settings menu, control buttons, and app-owned menus. `FVideoPlayer.chromeStyle`, `accentColor`, and `backgroundColor` are now optional overrides of the theme.
 - Replace the control glyphs with a rounded icon set, exposed as `CineplayIcon` / `CineplayGlyph` (adds `more`, `hideControls`, and `check`). Themes can swap individual glyphs with `glyphBuilder`.
 - Icon controls now show a circular hover and focus wash.

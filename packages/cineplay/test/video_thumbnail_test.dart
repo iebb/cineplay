@@ -22,7 +22,7 @@ void main() {
   });
 
   test('legacy API recognizes Windows drive paths as native files', () async {
-    const channel = MethodChannel('fc_native_video_thumbnail');
+    const channel = MethodChannel('cineplay/thumbnail');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     MethodCall? received;
@@ -47,6 +47,49 @@ void main() {
     expect(received?.arguments['srcFile'], r'C:\media\clip.mp4');
     expect(received?.arguments['srcFileUri'], isFalse);
   });
+
+  test(
+    'native previews pass microseconds and skip authenticated sources',
+    () async {
+      const channel = MethodChannel('cineplay/thumbnail');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await FVideoThumbnail.generateRequest(
+        const FVideoThumbnailRequest(
+          source: FVideoSource.network(
+            'https://example.invalid/clip.mp4',
+            httpHeaders: {'X-Test': 'private'},
+          ),
+          position: Duration.zero,
+        ),
+      );
+      expect(calls, isEmpty);
+      await FVideoThumbnail.generate(
+        source: 'https://example.invalid/clip.mp4',
+        position: const Duration(microseconds: 1234567),
+        maxWidth: 160,
+        quality: 81,
+      );
+      if (Platform.isWindows || Platform.isLinux) {
+        expect(calls, isEmpty);
+      } else {
+        expect(calls.single.arguments, {
+          'srcFile': 'https://example.invalid/clip.mp4',
+          'srcFileUri': true,
+          'atUs': 1234567,
+          'width': 160,
+          'height': 90,
+          'quality': 81,
+        });
+      }
+    },
+  );
 
   test('platform provider serves valid requests only', () async {
     final requests = <FVideoThumbnailRequest>[];

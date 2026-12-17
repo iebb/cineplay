@@ -19,7 +19,7 @@ Provides a backend-neutral Dart session API that carries source URI, playback po
 
 ```yaml
 dependencies:
-  cineplay_pip: ^0.7.0
+  cineplay_pip: ^0.8.0
 ```
 
 ## Android Setup

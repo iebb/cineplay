@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:video_player/video_player.dart';
+import 'package:cineplay/video_player.dart';
 
 VideoPlayerController createFileVideoController({
   required String path,

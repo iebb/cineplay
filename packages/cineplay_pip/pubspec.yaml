@@ -1,6 +1,6 @@
 name: cineplay_pip
 description: Native Picture-in-Picture sessions for Cineplay.
-version: 0.7.0
+version: 0.8.0
 homepage: https://github.com/iebb/cineplay
 repository: https://github.com/iebb/cineplay
 issue_tracker: https://github.com/iebb/cineplay/issues

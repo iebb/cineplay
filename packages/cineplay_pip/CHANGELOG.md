@@ -1,3 +1,8 @@
+## 0.8.0
+
+- Use native picture-in-picture on Android, iOS, and macOS. The optional `playerId` argument is deprecated and ignored. Pass the source URI.
+- Remove calls to the retired FVP channel and cover native session restoration and dismissal.
+
 ## 0.7.0
 
 - Rename package from `f_videoplayer_pip` to `cineplay_pip` for pub.dev publication.

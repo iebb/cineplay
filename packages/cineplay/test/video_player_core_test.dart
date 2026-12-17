@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cineplay/cineplay.dart';
-import 'package:video_player/video_player.dart';
+import 'package:cineplay/video_player.dart';
 
 void main() {
   testWidgets('caller-owned controller follows lifecycle and is not disposed', (

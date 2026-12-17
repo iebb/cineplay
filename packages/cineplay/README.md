@@ -7,7 +7,7 @@ A responsive, accessible, cross-platform Flutter video player with zero Material
 ## Features
 
 - **Pure `flutter/widgets.dart` core**: No Material, Cupertino, or built-in icon font dependencies.
-- **Works everywhere**: macOS, Windows, Linux, iOS, Android, Web, and HarmonyOS.
+- **Playback** on Android, iOS, macOS, Web, Windows, and Linux. See [Platform setup](#platform-setup) for desktop backends.
 - **Replaceable chrome**: Built-in high-contrast default controls, or supply your own `chromeBuilder` powered by immutable `FVideoChromeSnapshot` and `FVideoActions`.
 - **Chapters & timeline ticks**: `FVideoChapter` + `FVideoChapter.parseFromText` + `FVideoSlider` chapter tick markers.
 - **Viewer transforms & precision controls**: Live loop toggle, 90° clockwise rotation, Fit/Fill toggle, frame-by-frame stepping, and frame snapshot capture.
@@ -21,7 +21,7 @@ A responsive, accessible, cross-platform Flutter video player with zero Material
 
 ```yaml
 dependencies:
-  cineplay: ^0.7.0
+  cineplay: ^0.8.0
 ```
 
 ```dart
@@ -45,6 +45,54 @@ class MovieView extends StatelessWidget {
   }
 }
 ```
+
+### Platform setup
+
+Flutter registers the playback plugin when your app includes the appropriate
+dependencies. The [example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example)
+includes both desktop backends.
+
+| Platform | Playback setup |
+| --- | --- |
+| Android | The bundled Android player needs the `INTERNET` permission for network streams. |
+| iOS | AVFoundation plays local media and HTTPS streams. |
+| macOS | Enable `com.apple.security.network.client` for network playback in sandboxed apps. |
+| Web | Use a network URL or Flutter asset. Both JavaScript and WebAssembly use the browser's video element. Autoplay may require a user gesture. |
+| Windows | Add [video_player_win](https://pub.dev/packages/video_player_win) to use Media Foundation. |
+| Linux | Add [cineplay_linux](https://github.com/iebb/cineplay/tree/master/packages/cineplay_linux) and install GStreamer. This backend accepts files and HTTP(S) URLs without custom headers. |
+
+Add the entries you need under your app's `dependencies` alongside `cineplay`.
+
+```yaml
+  video_player_win: ^3.3.2
+  cineplay_linux:
+    git:
+      url: https://github.com/iebb/cineplay.git
+      ref: v0.8.0
+      path: packages/cineplay_linux
+```
+
+Cineplay includes native thumbnail extraction on Android, iOS and macOS.
+Windows supplies a local file preview at the start of a clip. Use
+`thumbnailProvider` for other positions on Windows and for previews on Web or
+Linux. Remove any `fc_native_video_thumbnail` override added solely for Cineplay.
+
+### Controller imports
+
+Apps that just pass an `FVideoSource` need no changes. If you supply a controller
+or options in an app that builds for Web, replace the `package:video_player/video_player.dart`
+import for those types with this one in 0.8.0.
+
+```dart
+import 'package:cineplay/video_player.dart';
+```
+
+On native platforms this exports Flutter's video player types. Web builds use
+Cineplay's browser controller and the matching value, options and caption types.
+The browser controller supports network and asset playback, seeking, looping,
+speed, volume and timed captions. It does not accept a Flutter
+`video_player` controller or expose native track selection. Use a
+`ClosedCaptionFile` with a time-ordered list of `Caption` objects on Web.
 
 ### Media Sources
 
