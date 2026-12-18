@@ -154,6 +154,7 @@ class Session {
       );
       if (_p == nullptr) throw StateError('Decoder unavailable');
       if (steps != 0) set(Field.steps, steps);
+      if (input.uri.scheme == 'file') set(Field.localFile, 1);
       await _decode(_p.address);
       await _closed.future;
     } on Object {

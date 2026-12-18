@@ -16,6 +16,7 @@ enum Field {
   subtitle,
   cueAck,
   steps,
+  localFile,
 }
 
 @Native<

@@ -50,3 +50,5 @@ for pair in alac.m4a dca.mka truehd.mka wavpack.wv; do
 done
 ffmpeg -v error -f lavfi -i sine=frequency=440:sample_rate=48000:duration=7 -ac 2 \
   -c:a pcm_s16le -y "$1/../buffering.wav" </dev/null
+# Sparse final PES timestamps can make a two-second clip look much shorter.
+ffmpeg -v error -i "$1/libx264.mp4" -vf scale=352:288 -c:v mpeg1video -y "$1/mpeg1video.mpg" </dev/null

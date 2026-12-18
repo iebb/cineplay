@@ -42,6 +42,7 @@ enum {
   SUB_ID,
   SUB_ACK,
   STEPS,
+  LOCAL_FILE,
   COUNT
 };
 typedef struct {
@@ -60,7 +61,7 @@ typedef struct {
   AVCodecContext *v, *a;
   AVFrame *frame, *previous;
   int decoded, shown, steps;
-  int64_t history[65], count;
+  int64_t history[65], count, next_video;
   AVPacket *packet;
   struct SwsContext *scale;
   SwrContext *resample;
@@ -294,6 +295,7 @@ static int seek(Player *p, int64_t time) {
   p->base = p->start = p->state[POSITION] = time;
   p->clock = 0;
   p->shown = 0;
+  p->next_video = 0;
   av_frame_unref(p->previous);
   return 0;
 }
@@ -332,12 +334,20 @@ static int decode(Player *p, AVCodecContext *ctx, AVPacket *packet) {
     if (video || !p->v)
       p->decoded = 1;
     int64_t t = f->best_effort_timestamp;
-    if (p->steps && t == AV_NOPTS_VALUE)
+    // MPEG program streams often omit timestamps on trailing pictures.
+    // Continue an established timeline instead of jumping back to the seek.
+    if (t != AV_NOPTS_VALUE)
+      t = av_sat_sub64(av_rescale_q(t, stream->time_base, AV_TIME_BASE_Q),
+                       p->origin);
+    else if (video && p->next_video > 0)
+      t = p->next_video;
+    else if (p->steps)
       return -1;
-    t = t == AV_NOPTS_VALUE
-            ? p->start
-            : av_rescale_q(t, stream->time_base, AV_TIME_BASE_Q) - p->origin;
+    else
+      t = p->start;
     int64_t span = av_rescale_q(f->duration, stream->time_base, AV_TIME_BASE_Q);
+    if (video && span > 0)
+      p->next_video = av_sat_add64(t, span);
     if (p->steps) {
       if (step(p, t))
         return 1;
@@ -509,6 +519,35 @@ static void subtitle(Player *p, AVPacket *pkt) {
   p->notify(CUE, t, span);
 }
 
+// A sparse final PES timestamp can truncate the demuxer's duration estimate.
+// For small local program streams, also measure the video packet durations.
+// Limit both bytes and packets. Never make a second pass on a range reader.
+static int measure_program_stream(Player *p) {
+  if (!p->state[LOCAL_FILE] || p->video < 0 || p->size > 2 * 1024 * 1024 ||
+      strcmp(p->fmt->iformat->name, "mpeg") != 0)
+    return 0;
+  int64_t ticks = 0;
+  for (int i = 0; i < 4096; ++i) {
+    if (interrupted(p))
+      return -1;
+    int result = av_read_frame(p->fmt, p->packet);
+    if (result < 0) {
+      if (result == AVERROR_EOF) {
+        int64_t us = av_rescale_q(ticks, p->fmt->streams[p->video]->time_base,
+                                  AV_TIME_BASE_Q);
+        if (us > p->duration && us <= 3600LL * AV_TIME_BASE)
+          p->duration = us;
+      }
+      break;
+    }
+    if (p->packet->stream_index == p->video && p->packet->duration > 0)
+      ticks = av_sat_add64(ticks, p->packet->duration);
+    av_packet_unref(p->packet);
+  }
+  avformat_flush(p->fmt);
+  return avio_seek(p->io, 0, SEEK_SET) < 0 ? -1 : 0;
+}
+
 static int run(Player *p) {
   p->deadline = av_gettime_relative() + (p->preview ? 12000000 : 30000000);
   p->fmt = avformat_alloc_context();
@@ -540,6 +579,8 @@ static int run(Player *p) {
   p->origin = p->fmt->start_time == AV_NOPTS_VALUE ? 0 : p->fmt->start_time;
   p->video = av_find_best_stream(p->fmt, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
   p->audio = av_find_best_stream(p->fmt, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+  if (measure_program_stream(p) < 0)
+    return -1;
   if (p->max_width < 0) {
     metadata(p);
     p->notify(READY, p->duration, 0);
