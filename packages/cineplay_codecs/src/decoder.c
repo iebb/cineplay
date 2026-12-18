@@ -27,7 +27,7 @@
 #endif
 
 typedef void (*Notify)(int, int64_t, int64_t);
-enum { READ, READY, FRAME, END, ERROR_EVENT, CLOSED, CUE };
+enum { READ, READY, FRAME, END, ERROR_EVENT, CLOSED, CUE, STEP, BUFFERING };
 enum {
   STOP,
   PLAY,
@@ -41,6 +41,7 @@ enum {
   INPUT_BYTES,
   SUB_ID,
   SUB_ACK,
+  STEPS,
   COUNT
 };
 typedef struct {
@@ -57,7 +58,9 @@ typedef struct {
   AVFormatContext *fmt;
   AVIOContext *io;
   AVCodecContext *v, *a;
-  AVFrame *frame;
+  AVFrame *frame, *previous;
+  int decoded, shown, steps;
+  int64_t history[65], count;
   AVPacket *packet;
   struct SwsContext *scale;
   SwrContext *resample;
@@ -109,10 +112,20 @@ static int read_bytes(void *opaque, uint8_t *buf, int count) {
   count = FFMIN(count, 262144);
   p->state[INPUT_BYTES] = 0;
   p->notify(READ, p->offset, count);
+  int64_t waiting = p->clock && p->state[PLAY] ? av_gettime_relative() : 0;
+  int buffering = 0;
   while (!p->state[INPUT_BYTES]) {
+    if (waiting && !buffering && av_gettime_relative() - waiting > 150000) {
+      p->notify(BUFFERING, 1, 0);
+      buffering = 1;
+    }
     if (interrupted(p))
       return AVERROR_EXIT;
     av_usleep(1000);
+  }
+  if (buffering) {
+    p->clock += av_gettime_relative() - waiting;
+    p->notify(BUFFERING, 0, 0);
   }
   int n = p->state[INPUT_BYTES];
   if (n <= 0)
@@ -252,7 +265,8 @@ static int picture(Player *p, AVFrame *f) {
                 f->height, dst, stride) < 1)
     return -1;
   p->state[ACK] = 1;
-  p->notify(FRAME, p->width, p->height);
+  p->shown = 1;
+  p->notify(FRAME, ((int64_t)p->width << 32) | p->height, p->start);
   return 0;
 }
 static int seek(Player *p, int64_t time) {
@@ -263,7 +277,14 @@ static int seek(Player *p, int64_t time) {
   if (p->has_ring)
     ma_pcm_rb_reset(&p->ring);
   swr_free(&p->resample);
-  if (av_seek_frame(p->fmt, -1, FFMAX(0, time - 1500000) + p->origin,
+  int64_t preroll = 1500000;
+  if (p->steps < 0 && p->v) {
+    AVRational rate =
+        av_guess_frame_rate(p->fmt, p->fmt->streams[p->video], NULL);
+    if (rate.num > 0 && rate.den > 0)
+      preroll += av_rescale_q(-p->steps, av_inv_q(rate), AV_TIME_BASE_Q);
+  }
+  if (av_seek_frame(p->fmt, -1, FFMAX(0, time - preroll) + p->origin,
                     AVSEEK_FLAG_BACKWARD) < 0)
     return -1;
   if (p->a)
@@ -272,6 +293,28 @@ static int seek(Player *p, int64_t time) {
     avcodec_flush_buffers(p->v);
   p->base = p->start = p->state[POSITION] = time;
   p->clock = 0;
+  p->shown = 0;
+  av_frame_unref(p->previous);
+  return 0;
+}
+
+// Only decoded presentation timestamps are ordered for streams with B frames.
+// Remember at most the current frame and 64 preceding frames.
+static int step(Player *p, int64_t t) {
+  if (t < 0 || (p->count && t <= p->history[(p->count - 1) % 65]))
+    return 0;
+  if (t > p->start) {
+    if (p->steps < 0) {
+      int64_t index = FFMAX(0, p->count - 1 + p->steps);
+      p->notify(STEP, p->count ? p->history[index % 65] : t, 0);
+      return 1;
+    }
+    if (--p->steps == 0) {
+      p->notify(STEP, t, 0);
+      return 1;
+    }
+  }
+  p->history[p->count++ % 65] = t;
   return 0;
 }
 
@@ -284,25 +327,46 @@ static int decode(Player *p, AVCodecContext *ctx, AVPacket *packet) {
   int video = ctx == p->v;
   AVStream *stream = p->fmt->streams[video ? p->video : p->audio];
   while (avcodec_receive_frame(ctx, f) >= 0) {
+    if (interrupted(p))
+      return -1;
+    if (video || !p->v)
+      p->decoded = 1;
     int64_t t = f->best_effort_timestamp;
+    if (p->steps && t == AV_NOPTS_VALUE)
+      return -1;
     t = t == AV_NOPTS_VALUE
             ? p->start
             : av_rescale_q(t, stream->time_base, AV_TIME_BASE_Q) - p->origin;
     int64_t span = av_rescale_q(f->duration, stream->time_base, AV_TIME_BASE_Q);
-    if (t < p->start && t + FFMAX(1, span) <= p->start)
+    if (p->steps) {
+      if (step(p, t))
+        return 1;
       continue;
-    if (p->preview)
-      return picture(p, f) < 0 ? -1 : 1;
-    if (!p->clock) {
-      while (video && p->state[ACK] && !p->state[STOP])
+    }
+    // Packet duration can be nominal or missing. While seeking, retain the
+    // last frame before the target until the next presentation timestamp.
+    if (video && !p->shown) {
+      if (t < p->start) {
+        av_frame_unref(p->previous);
+        av_frame_move_ref(p->previous, f);
+        continue;
+      }
+      while (p->state[ACK] && !interrupted(p))
         av_usleep(1000);
-      if (p->state[STOP])
-        return 0;
-      if (video && picture(p, f) < 0)
+      if (interrupted(p))
         return -1;
-      if (!video && p->v && !p->state[PLAY])
+      AVFrame *first = t > p->start && p->previous->buf[0] ? p->previous : f;
+      if (picture(p, first) < 0)
+        return -1;
+      av_frame_unref(p->previous);
+      if (p->preview)
+        return 1;
+      if (first == f)
         continue;
     }
+    if (!video && (t + FFMAX(1, span) <= p->start ||
+                   (p->v && !p->shown && !p->state[PLAY])))
+      continue;
     while (!p->state[STOP] && p->state[SEEK] < 0) {
       if (!p->state[PLAY]) {
         p->clock = 0;
@@ -325,7 +389,7 @@ static int decode(Player *p, AVCodecContext *ctx, AVPacket *packet) {
         p->clock = now;
         swr_free(&p->resample);
       }
-      p->state[POSITION] = FFMIN(pos, p->duration);
+      p->state[POSITION] = p->duration ? FFMIN(pos, p->duration) : pos;
       if (t - pos < (video ? 2000 : 80000) || t - pos > 5000000)
         break;
       av_usleep(2000);
@@ -449,6 +513,8 @@ static int run(Player *p) {
   p->deadline = av_gettime_relative() + (p->preview ? 12000000 : 30000000);
   p->fmt = avformat_alloc_context();
   p->frame = av_frame_alloc();
+  p->previous = av_frame_alloc();
+  p->steps = p->state[STEPS];
   p->packet = av_packet_alloc();
   p->input = av_malloc(262144);
   uint8_t *buf = av_malloc(262144);
@@ -459,7 +525,7 @@ static int run(Player *p) {
     av_free(buf);
     return -1;
   }
-  if (!p->fmt || !p->frame || !p->packet || !p->input)
+  if (!p->fmt || !p->frame || !p->previous || !p->packet || !p->input)
     return -1;
   p->fmt->pb = p->io;
   p->fmt->flags |= AVFMT_FLAG_CUSTOM_IO;
@@ -493,12 +559,18 @@ static int run(Player *p) {
       if (isfinite(angle))
         p->rotation = (360 - (int)round(angle / 90) * 90) % 360;
     }
-    int axis = p->rotation % 180 ? p->v->height : p->v->width;
-    double factor = p->preview ? fmin(1, (double)p->max_width / axis) : 1;
-    factor = fmin(factor, (p->preview ? 4096. : 3840.) /
-                              FFMAX(p->v->width, p->v->height));
-    p->width = FFMAX(1, (int)round(factor * p->v->width));
-    p->height = FFMAX(1, (int)round(factor * p->v->height));
+    // Convert non-square source pixels to square display pixels before
+    // applying rotation and preview constraints.
+    AVRational sar =
+        av_guess_sample_aspect_ratio(p->fmt, p->fmt->streams[p->video], NULL);
+    double width = p->v->width, height = p->v->height;
+    if (sar.num > 0 && sar.den > 0)
+      width *= av_q2d(sar);
+    double axis = p->rotation % 180 ? height : width;
+    double factor = p->preview ? fmin(1, p->max_width / axis) : 1;
+    factor = fmin(factor, (p->preview ? 4096. : 3840.) / fmax(width, height));
+    p->width = FFMAX(1, (int)round(factor * width));
+    p->height = FFMAX(1, (int)round(factor * height));
     p->pixels = av_malloc((size_t)p->width * p->height * 4 + 64);
     if (!p->pixels)
       return -1;
@@ -516,12 +588,15 @@ static int run(Player *p) {
     metadata(p);
     p->notify(READY, p->duration, ((int64_t)p->width << 32) | p->height);
   }
-  int ended = 0, seen = 0;
+  int ended = 0;
   while (!interrupted(p)) {
     int64_t target = atomic_exchange(&p->state[SEEK], -1);
     if (target >= 0) {
       int track = atomic_exchange(&p->state[AUDIO], -1);
-      if (track >= 0 && track != p->audio) {
+      if (track == -2 && p->v) {
+        avcodec_free_context(&p->a);
+        p->audio = -1;
+      } else if (track >= 0 && track != p->audio) {
         AVCodecContext *next = open_track(p, track);
         if (!next)
           return -1;
@@ -529,11 +604,7 @@ static int run(Player *p) {
         p->a = next;
         p->audio = track;
       }
-      if (p->duration && target >= p->duration) {
-        p->state[POSITION] = p->duration;
-        ended = 1;
-        continue;
-      }
+      // A paused seek to duration must still produce the final picture.
       if (seek(p, target) < 0)
         return -1;
       ended = 0;
@@ -549,8 +620,24 @@ static int run(Player *p) {
       int drain = decode(p, p->v, NULL);
       if (drain != 0)
         return drain;
-      if (p->preview || !seen || decode(p, p->a, NULL) < 0)
+      if (p->steps && p->count) {
+        int64_t index = FFMAX(0, p->count - 1 + FFMIN(0, p->steps));
+        p->notify(STEP, p->history[index % 65], 0);
+        return 1;
+      }
+      if (p->previous->buf[0]) {
+        while (p->state[ACK] && !interrupted(p))
+          av_usleep(1000);
+        if (interrupted(p) || picture(p, p->previous) < 0)
+          return -1;
+        av_frame_unref(p->previous);
+        if (p->preview)
+          return 1;
+      }
+      if (p->preview || decode(p, p->a, NULL) < 0 || !p->decoded)
         return -1;
+      while (!p->state[PLAY] && !p->state[STOP] && p->state[SEEK] < 0)
+        av_usleep(5000);
       while (p->started && p->state[PLAY] && !p->state[STOP] &&
              p->state[SEEK] < 0 && ma_pcm_rb_available_read(&p->ring))
         av_usleep(2000);
@@ -573,8 +660,6 @@ static int run(Player *p) {
     AVCodecContext *ctx = index == p->video   ? p->v
                           : index == p->audio ? p->a
                                               : NULL;
-    if (ctx)
-      seen = 1;
     int out = decode(p, ctx, p->packet);
     av_packet_unref(p->packet);
     if (out != 0)
@@ -597,6 +682,7 @@ API void cp_run(Player *p) {
   avcodec_free_context(&p->v);
   av_packet_free(&p->packet);
   av_frame_free(&p->frame);
+  av_frame_free(&p->previous);
   avformat_close_input(&p->fmt);
   if (p->io)
     av_freep(&p->io->buffer);

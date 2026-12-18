@@ -17,12 +17,45 @@ Future<void> _decode(int address) =>
     Isolate.run(() => native.run(Pointer<Void>.fromAddress(address)));
 
 class Session {
-  Session(Uri uri, this.events, {this.width = 0, this.start = Duration.zero})
-    : input = Input(uri);
+  Session(
+    Uri uri,
+    this.events, {
+    this.width = 0,
+    this.steps = 0,
+    this.onRecovered,
+    this.start = Duration.zero,
+  }) : input = Input(uri);
 
   final Input input;
   final StreamController<VideoEvent> events;
   final int width;
+  final int steps;
+  final void Function(Session)? onRecovered;
+  Duration? stepTarget;
+  int? _seekTarget;
+  Completer<void>? _pending;
+  bool hasVideo = false;
+  bool _completed = false;
+
+  void _completeFrame() {
+    _pending?.complete();
+    _pending = null;
+    _seekTarget = null;
+  }
+
+  Future<ui.Image?> currentFrame() async {
+    try {
+      final pending = _pending;
+      if (pending != null) {
+        await pending.future.timeout(const Duration(seconds: 4));
+      }
+      if (_disposed || _pending != null || _finished) return null;
+      return image.value?.clone();
+    } on TimeoutException {
+      return null;
+    }
+  }
+
   final Duration start;
   final image = ValueNotifier<ui.Image?>(null);
   final _closed = Completer<void>();
@@ -100,10 +133,11 @@ class Session {
     }
     for (int i = 128; i < 128 + info(-2); i++) {
       chapters.add((
-        position: Duration(microseconds: info(i)),
+        position: Duration(microseconds: info(i) < 0 ? 0 : info(i)),
         title: label(i),
       ));
     }
+    chapters.sort((a, b) => a.position.compareTo(b.position));
   }
 
   Future<void> open() async {
@@ -119,12 +153,14 @@ class Session {
         start.inMicroseconds,
       );
       if (_p == nullptr) throw StateError('Decoder unavailable');
+      if (steps != 0) set(Field.steps, steps);
       await _decode(_p.address);
       await _closed.future;
     } on Object {
       _fail();
     } finally {
       _finished = true;
+      _completeFrame();
       _callback?.close();
       if (_reading || _rendering) await _idle.future;
       if (_p != nullptr) native.release(_p);
@@ -161,7 +197,13 @@ class Session {
         unawaited(_read(a, b));
       case 1:
         _metadata();
+        hasVideo = b != 0;
+        if (hasVideo) _pending ??= Completer<void>();
         rotation = native.rotation(_p);
+        if (onRecovered != null) {
+          onRecovered!(this);
+          return;
+        }
         events.add(
           VideoEvent(
             eventType: VideoEventType.initialized,
@@ -172,11 +214,22 @@ class Session {
         );
       case 2:
         rotation = native.rotation(_p);
-        _render(a, b);
+        _render(a >> 32, a & 0xffffffff, b);
       case 3:
+        _completed = true;
         events.add(VideoEvent(eventType: VideoEventType.completed));
       case 4:
         _fail();
+      case 8:
+        events.add(
+          VideoEvent(
+            eventType: a != 0
+                ? VideoEventType.bufferingStart
+                : VideoEventType.bufferingEnd,
+          ),
+        );
+      case 7:
+        stepTarget = Duration(microseconds: a);
       case 6:
         final ptr = native.label(_p, -129).cast<Utf8>();
         final text = utf8
@@ -213,7 +266,7 @@ class Session {
     }
   }
 
-  void _render(int w, int h) {
+  void _render(int w, int h, int start) {
     _rendering = true;
     ui.decodeImageFromPixels(
       native.pixels(_p).asTypedList(w * h * 4),
@@ -221,13 +274,14 @@ class Session {
       h,
       ui.PixelFormat.rgba8888,
       (next) {
-        if (_disposed) {
+        if (_disposed || (_seekTarget != null && _seekTarget != start)) {
           next.dispose();
         } else {
           final previous = image.value;
           image.value = next;
           refreshCaption();
           previous?.dispose();
+          _completeFrame();
         }
         _rendering = false;
         set(Field.ack, 0);
@@ -238,6 +292,12 @@ class Session {
 
   void set(Field field, int value) {
     if (!_finished && !_disposed && _p != nullptr) {
+      if (field == Field.seek && hasVideo) {
+        if (_completed && value == position.inMicroseconds) return;
+        _completed = false;
+        _seekTarget = value;
+        _pending ??= Completer<void>();
+      }
       native.set(_p, field.index, value);
     }
   }
@@ -250,34 +310,51 @@ class Session {
     if (_disposed) return;
     set(Field.stop, 1);
     _disposed = true;
+    _completeFrame();
     image.value?.dispose();
     image.dispose();
     caption.dispose();
   }
 }
 
-Future<Uint8List?> png(ui.Image image, int rotation) async {
-  ui.Image? rotated;
+Future<Uint8List?> png(
+  ui.Image image,
+  int rotation, {
+  int? width,
+  int? height,
+}) async {
+  final swap = rotation % 180 != 0;
+  final w = swap ? image.height : image.width;
+  final h = swap ? image.width : image.height;
+  final outWidth = width ?? (height == null ? w : (height * w / h).round());
+  final outHeight = height ?? (width == null ? h : (width * h / w).round());
+  if (outWidth < 1 || outHeight < 1 || outWidth > 4096 || outHeight > 4096) {
+    return null;
+  }
+  ui.Image? output;
   try {
-    if (rotation != 0) {
+    if (rotation != 0 || outWidth != w || outHeight != h) {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
-      final w = rotation == 180 ? image.width : image.height;
-      final h = rotation == 180 ? image.height : image.width;
-      canvas.translate(
-        rotation == 270 ? 0 : w.toDouble(),
-        rotation == 90 ? 0 : h.toDouble(),
-      );
+      canvas.translate(outWidth / 2, outHeight / 2);
+      canvas.scale(outWidth / w, outHeight / h);
       canvas.rotate(rotation * 3.141592653589793 / 180);
-      canvas.drawImage(image, ui.Offset.zero, ui.Paint());
+      canvas.drawImage(
+        image,
+        ui.Offset(-image.width / 2, -image.height / 2),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
       final picture = recorder.endRecording();
-      rotated = await picture.toImage(w, h);
-      picture.dispose();
+      try {
+        output = await picture.toImage(outWidth, outHeight);
+      } finally {
+        picture.dispose();
+      }
     }
-    return (await (rotated ?? image).toByteData(
+    return (await (output ?? image).toByteData(
       format: ui.ImageByteFormat.png,
     ))?.buffer.asUint8List();
   } finally {
-    rotated?.dispose();
+    output?.dispose();
   }
 }

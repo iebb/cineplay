@@ -2,13 +2,17 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:video_player/video_player.dart' as vp;
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 import 'src/bindings.dart' show Field;
 import 'src/input.dart';
 import 'src/session.dart';
+
+part 'src/controller.dart';
 
 class _Player {
   _Player(this.uri);
@@ -16,7 +20,15 @@ class _Player {
   final events = StreamController<VideoEvent>();
   int? nativeId;
   StreamSubscription<VideoEvent>? subscription;
+  Session? decoder;
   Session? software;
+  Future<void> steps = Future<void>.value();
+  int subtitleRequest = 0;
+  final viewRevision = ValueNotifier(0);
+  final settings = <Field, int>{};
+  Duration position = Duration.zero;
+  int seekRevision = 0;
+  int hostRotation = 0;
   bool ready = false;
   bool closed = false;
   bool switching = false;
@@ -45,6 +57,14 @@ class CineplayCodecs extends VideoPlayerPlatform {
     Uri uri,
     Duration position, {
     int width = 320,
+  }) => _extract(uri, position, width: width);
+
+  static Future<Uint8List?> _extract(
+    Uri uri,
+    Duration position, {
+    required int width,
+    int? outputWidth,
+    int? outputHeight,
   }) async {
     if (!supported(uri) ||
         width < 1 ||
@@ -59,7 +79,14 @@ class CineplayCodecs extends VideoPlayerPlatform {
     try {
       await session.open();
       final image = session.image.value;
-      return image == null ? null : await png(image, session.rotation);
+      return image == null
+          ? null
+          : await png(
+              image,
+              session.rotation,
+              width: outputWidth,
+              height: outputHeight,
+            );
     } on Object {
       return null;
     } finally {
@@ -69,9 +96,60 @@ class CineplayCodecs extends VideoPlayerPlatform {
     }
   }
 
-  static Session? _session(int id) {
+  static _Player? _player(int id) {
     final platform = VideoPlayerPlatform.instance;
-    return platform is CineplayCodecs ? platform._players[id]?.software : null;
+    return platform is CineplayCodecs ? platform._players[id] : null;
+  }
+
+  static Session? _session(int id) => _player(id)?.software;
+
+  /// Read adjacent presentation times from completed files only. A second
+  /// range reader can displace a host's current streaming download.
+  static Future<Duration?> stepTarget(
+    int id,
+    Duration position,
+    int frames,
+  ) async {
+    final player = _player(id);
+    final uri = player?.uri;
+    if (player == null ||
+        uri == null ||
+        uri.scheme != 'file' ||
+        position.isNegative ||
+        frames < -64 ||
+        frames > 64 ||
+        _active >= 3) {
+      return null;
+    }
+    if (frames == 0) return position;
+    _active++;
+    final events = StreamController<VideoEvent>();
+    final session = Session(
+      uri,
+      events,
+      width: 1,
+      start: position,
+      steps: frames,
+    );
+    try {
+      await session.open();
+      return player.closed ? null : session.stepTarget;
+    } finally {
+      _active--;
+      session.dispose();
+      unawaited(events.close());
+    }
+  }
+
+  /// Disable the software player's audio stream without losing its volume.
+  /// Select an audio track through video_player to enable it again.
+  static bool disableAudio(int id) {
+    final s = _session(id);
+    if (s == null || !s.hasVideo || s.tracks.isEmpty) return false;
+    s.selectedAudio = -1;
+    s.set(Field.audio, -2);
+    s.set(Field.seek, s.position.inMicroseconds);
+    return true;
   }
 
   static List<({int id, String title, String language})> subtitleTracks(
@@ -116,12 +194,47 @@ class CineplayCodecs extends VideoPlayerPlatform {
   static List<({Duration position, String title})> chapters(int id) =>
       List.unmodifiable(_session(id)?.chapters ?? const []);
 
-  static Future<Uint8List?> snapshot(int id) async {
-    final session = _session(id);
-    final image = session?.image.value?.clone();
-    if (session == null || image == null) return null;
+  /// Capture the displayed software frame or decode a native player's local
+  /// file at [position]. One dimension preserves the displayed aspect ratio.
+  static Future<Uint8List?> snapshot(
+    int id, {
+    Duration? position,
+    int? width,
+    int? height,
+  }) async {
+    if ((width != null && (width <= 0 || width > 4096)) ||
+        (height != null && (height <= 0 || height > 4096))) {
+      return null;
+    }
+    final player = _player(id);
+    if (player == null) return null;
+    final session = player.software;
+    if (session == null) {
+      final uri = player.uri;
+      if (uri == null || uri.scheme != 'file' || player.nativeId == null) {
+        return null;
+      }
+      final at = position ?? await VideoPlayerPlatform.instance.getPosition(id);
+      if (player.closed) return null;
+      final result = await _extract(
+        uri,
+        at,
+        width: width ?? 4096,
+        outputWidth: width,
+        outputHeight: height,
+      );
+      return player.closed ? null : result;
+    }
+    final image = await session.currentFrame();
+    if (image == null) return null;
     try {
-      return await png(image, session.rotation);
+      final result = await png(
+        image,
+        session.rotation,
+        width: width,
+        height: height,
+      );
+      return player.closed ? null : result;
     } finally {
       image.dispose();
     }
@@ -171,7 +284,13 @@ class CineplayCodecs extends VideoPlayerPlatform {
             unawaited(_fallback(player));
             return;
           }
+          player.hostRotation = event.rotationCorrection ?? 0;
           player.ready = true;
+        } else if (event.eventType == VideoEventType.isPlayingStateUpdate &&
+            event.isPlaying != null) {
+          player.settings[Field.play] = event.isPlaying! ? 1 : 0;
+        } else if (event.eventType == VideoEventType.completed) {
+          player.settings[Field.play] = 0;
         }
         player.events.add(event);
       }, onError: (Object error) => _error(player, error));
@@ -183,7 +302,16 @@ class CineplayCodecs extends VideoPlayerPlatform {
 
   void _error(_Player player, Object error) {
     if (player.closed || player.switching) return;
-    if (!player.ready && player.uri != null) {
+    // A codec may be rejected on the first rendered frame, after the
+    // texture and metadata have already initialized. Keep unrelated runtime
+    // errors (network, surface loss, etc.) on the host recovery path.
+    final decoderError =
+        error is PlatformException &&
+        RegExp(
+          r'decoderinitializationexception|mediacodecvideodecoderexception|error_code_decod(er|ing)_|video codec error|cannot decode|unsupported (video|audio) codec',
+          caseSensitive: false,
+        ).hasMatch('${error.code} ${error.message}');
+    if ((!player.ready || decoderError) && player.uri != null) {
       unawaited(_fallback(player));
       return;
     }
@@ -199,10 +327,34 @@ class CineplayCodecs extends VideoPlayerPlatform {
 
   Future<void> _fallback(_Player player) async {
     player.switching = true;
+    if (player.ready) {
+      player.events.add(VideoEvent(eventType: VideoEventType.bufferingStart));
+    }
     await _detach(player);
     if (player.closed) return;
-    final session = Session(player.uri!, player.events);
-    player.software = session;
+    final session = Session(
+      player.uri!,
+      player.events,
+      start: player.position,
+      onRecovered: player.ready
+          ? (session) {
+              if (player.closed) return;
+              if (player.position != session.start) {
+                session.set(Field.seek, player.position.inMicroseconds);
+              }
+              for (final command in player.settings.entries) {
+                session.set(command.key, command.value);
+              }
+              player.software = session;
+              player.viewRevision.value++;
+              player.events.add(
+                VideoEvent(eventType: VideoEventType.bufferingEnd),
+              );
+            }
+          : null,
+    );
+    player.decoder = session;
+    if (!player.ready) player.software = session;
     unawaited(session.open());
   }
 
@@ -230,7 +382,8 @@ class CineplayCodecs extends VideoPlayerPlatform {
     final p = _players.remove(playerId);
     if (p == null) return;
     p.closed = true;
-    p.software?.dispose();
+    p.decoder?.dispose();
+    p.viewRevision.dispose();
     unawaited(p.events.close());
     await _detach(p);
   }
@@ -242,13 +395,22 @@ class CineplayCodecs extends VideoPlayerPlatform {
   @override
   Widget buildViewWithOptions(VideoViewOptions options) {
     final p = _players[options.playerId];
-    final id = p?.nativeId;
+    if (p == null || p.closed) return const SizedBox.shrink();
+    return ValueListenableBuilder(
+      valueListenable: p.viewRevision,
+      builder: (_, _, _) => _view(p),
+    );
+  }
+
+  Widget _view(_Player p) {
+    if (p.closed) return const SizedBox.shrink();
+    final id = p.nativeId;
     if (id != null) {
       return host.buildViewWithOptions(VideoViewOptions(playerId: id));
     }
-    final s = p?.software;
+    final s = p.software;
     if (s == null) return const SizedBox.shrink();
-    return Stack(
+    final video = Stack(
       fit: StackFit.expand,
       children: [
         ValueListenableBuilder(
@@ -273,6 +435,8 @@ class CineplayCodecs extends VideoPlayerPlatform {
         ),
       ],
     );
+    final turns = p.ready ? (s.rotation - p.hostRotation) ~/ 90 : 0;
+    return turns == 0 ? video : RotatedBox(quarterTurns: turns, child: video);
   }
 
   Future<void> _command(
@@ -282,9 +446,19 @@ class CineplayCodecs extends VideoPlayerPlatform {
     Future<void> Function(int) action,
   ) async {
     final p = _players[id];
-    final nativeId = p?.nativeId;
-    if (nativeId != null) return action(nativeId);
-    p?.software?.set(field, value);
+    if (p == null) return;
+    if (p.software != null) {
+      p.software!.set(field, value);
+      return;
+    }
+    if (field == Field.seek) {
+      p.seekRevision++;
+      p.position = Duration(microseconds: value);
+    } else {
+      p.settings[field] = value;
+    }
+    final nativeId = p.nativeId;
+    if (nativeId != null) await action(nativeId);
   }
 
   @override
@@ -324,10 +498,20 @@ class CineplayCodecs extends VideoPlayerPlatform {
   @override
   Future<Duration> getPosition(int playerId) async {
     final p = _players[playerId];
-    final id = p?.nativeId;
-    return id == null
-        ? p?.software?.position ?? Duration.zero
-        : host.getPosition(id);
+    if (p == null) return Duration.zero;
+    final id = p.nativeId;
+    if (id != null) {
+      final revision = p.seekRevision;
+      try {
+        final current = await host.getPosition(id);
+        if (p.nativeId == id && revision == p.seekRevision) {
+          p.position = current;
+        }
+      } on Object {
+        if (!p.closed && !p.switching) rethrow;
+      }
+    }
+    return p.software?.position ?? p.position;
   }
 
   @override

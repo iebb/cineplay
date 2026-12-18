@@ -21,3 +21,15 @@ fixtures=$(mktemp -d)
 bash tool/fixtures.sh "$fixtures"
 CINEPLAY_FIXTURES="$fixtures" flutter test
 ```
+
+For a controller created after installation, use `stepFrames(1)` or
+`stepFrames(-1)` and `captureFramePng(width: 640)`. Local files use decoded
+presentation timestamps even with a native player. Specify one dimension to
+preserve display aspect ratio, or both for an exact size (up to 4096 per
+axis). Streaming steps use the frame interval to avoid competing range reads.
+Software playback captures the displayed frame after pending seeks.
+
+`setExternalSubtitle(file.uri)` loads an explicitly selected local UTF-8 SRT
+or WebVTT file up to 2 MiB. Pass null to clear it. For software playback,
+`CineplayCodecs.disableAudio(id)` turns off the selected audio stream.
+Selecting a track through the controller restores audio at the existing volume.

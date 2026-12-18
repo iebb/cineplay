@@ -15,6 +15,7 @@ enum Field {
   input,
   subtitle,
   cueAck,
+  steps,
 }
 
 @Native<

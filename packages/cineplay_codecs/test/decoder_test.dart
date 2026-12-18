@@ -13,7 +13,7 @@ void main() {
     test('decode ${file.uri.pathSegments.last}', () async {
       final events = StreamController<VideoEvent>();
       final audio = RegExp(
-        r'\.(m4a|ogg|mp3|ac3|eac3|flac|wav)$',
+        r'\.(m4a|ogg|mp3|ac3|eac3|flac|wav|mka|wv)$',
       ).hasMatch(file.path);
       for (final t in audio ? <int>[] : [0, 1400]) {
         final session = Session(

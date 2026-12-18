@@ -161,4 +161,65 @@ void main() {
       await host.events.close();
     },
   );
+  test(
+    'a stalled local range read reports buffering and preserves the media clock',
+    () async {
+      final bytes = await File('$folder/../buffering.wav').readAsBytes();
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      var stalling = false;
+      server.listen((request) async {
+        final response = request.response;
+        if (request.method == 'HEAD') {
+          response.contentLength = bytes.length;
+        } else {
+          final range = request.headers.value(HttpHeaders.rangeHeader)!;
+          final [first, last] = range
+              .substring(6)
+              .split('-')
+              .map(int.parse)
+              .toList();
+          if (stalling) {
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+            stalling = false;
+          }
+          response.statusCode = 206;
+          response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $first-$last/${bytes.length}',
+          );
+          response.add(bytes.sublist(first, last + 1));
+        }
+        await response.close();
+      });
+      final host = _Host();
+      final platform = CineplayCodecs(host);
+      final id = await platform.createWithOptions(
+        VideoCreationOptions(
+          dataSource: DataSource(
+            sourceType: DataSourceType.network,
+            uri: 'http://127.0.0.1:${server.port}/music.wav',
+          ),
+          viewType: VideoViewType.textureView,
+        ),
+      );
+      addTearDown(() => platform.dispose(id));
+      host.events.addError(PlatformException(code: "unsupported"));
+      final events = StreamIterator(platform.videoEventsFor(id));
+      addTearDown(events.cancel);
+      expect(await events.moveNext(), isTrue);
+      expect(events.current.eventType, VideoEventType.initialized);
+      await platform.setVolume(id, 0);
+      stalling = true;
+      await platform.play(id);
+      expect(await events.moveNext(), isTrue);
+      expect(events.current.eventType, VideoEventType.bufferingStart);
+      final before = await platform.getPosition(id);
+      expect(await events.moveNext(), isTrue);
+      expect(events.current.eventType, VideoEventType.bufferingEnd);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final after = await platform.getPosition(id);
+      expect(after - before, lessThan(const Duration(milliseconds: 300)));
+    },
+  );
 }

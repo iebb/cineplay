@@ -30,3 +30,23 @@ META
 ffmpeg -v error -i "$1/libx264.mp4" -i "$1/aac.m4a" -i "$1/libopus.ogg" \
   -i "$1/../caption.srt" -i "$1/../chapters.txt" -map 0:v -map 1:a -map 2:a -map 3:s \
   -map_chapters 4 -c copy -y "$1/multitrack.mkv" </dev/null
+# Irregular presentation timestamps, including a long red frame at 500ms.
+ffmpeg -v error -f lavfi -i color=red:s=160x90:r=10:d=0.6 \
+  -f lavfi -i color=blue:s=160x90:r=10:d=0.5 \
+  -filter_complex "[0][1]concat=n=2:v=1:a=0,settb=1/10,setpts='if(lt(N,5),N,5+(N-5)*4)'" \
+  -fps_mode vfr -an -c:v libx264 -y "$1/vfr.mkv" </dev/null
+ffmpeg -v error -i "$1/vfr.mkv" -c copy -y "$1/vfr.mp4" </dev/null
+# Same coded frame size, non-square pixels and a rotated display matrix.
+ffmpeg -v error -i "$1/libx264.mp4" -c copy -aspect 4:3 -y "$1/anamorphic.mp4" </dev/null
+ffmpeg -v error -display_rotation:v:0 90 -i "$1/libx264.mp4" -c copy -y "$1/../rotated.mp4" </dev/null
+# High-bit-depth and lossless video, plus less common audio bitstreams.
+for pair in prores_ks.mov ffv1.mkv libx265.mp4; do
+  pixel=yuv420p10le
+  if [[ "$pair" = prores* ]]; then pixel=yuv422p10le; fi
+  ffmpeg -v error -i "$1/libx264.mp4" -pix_fmt "$pixel" -c:v "${pair%.*}" -threads 2 -y "$1/$pair" </dev/null
+done
+for pair in alac.m4a dca.mka truehd.mka wavpack.wv; do
+  ffmpeg -v error -f lavfi -i sine=frequency=440:sample_rate=48000:duration=2 -c:a "${pair%.*}" -strict -2 -y "$1/$pair" </dev/null
+done
+ffmpeg -v error -f lavfi -i sine=frequency=440:sample_rate=48000:duration=7 -ac 2 \
+  -c:a pcm_s16le -y "$1/../buffering.wav" </dev/null
