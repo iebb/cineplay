@@ -36,6 +36,9 @@ abstract final class FVideoThumbnail {
   /// precedence because it never reaches [generateRequest].
   static FVideoThumbnailProvider? platformProvider;
 
+  /// Called only if the built-in thumbnailer cannot extract a frame.
+  static FVideoThumbnailProvider? fallbackProvider;
+
   static Future<Uint8List?> generate({
     required String source,
     required Duration position,
@@ -81,12 +84,20 @@ abstract final class FVideoThumbnail {
     }
     final provider = platformProvider;
     if (provider != null) return provider(request);
-    return backend.generateThumbnail(
+    return _generateWithFallback(request);
+  }
+
+  static Future<Uint8List?> _generateWithFallback(
+    FVideoThumbnailRequest request,
+  ) async {
+    final result = await backend.generateThumbnail(
       source: request.source,
       position: request.position,
       maxWidth: request.maxWidth,
       quality: request.quality,
     );
+    if (result != null) return result;
+    return fallbackProvider?.call(request);
   }
 }
 

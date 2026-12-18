@@ -1,7 +1,7 @@
 # Security policy
 
 Please report vulnerabilities privately through GitHub's security advisory
-interface for `iebb/f-videoplayer`. Do not include content keys, DRM license
+interface for `iebb/cineplay`. Do not include content keys, DRM license
 messages, tokens, signed media URLs, user identifiers, or production media in
 an issue or test fixture.
 

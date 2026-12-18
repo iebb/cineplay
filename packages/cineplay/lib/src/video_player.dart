@@ -814,7 +814,7 @@ class _FVideoPlayerState extends State<FVideoPlayer>
 
   FocusNode get _focusNode =>
       widget.focusNode ??
-      (_internalFocusNode ??= FocusNode(debugLabel: 'f-videoplayer'));
+      (_internalFocusNode ??= FocusNode(debugLabel: 'cineplay'));
 
   EdgeInsets get _fullscreenSafePadding => widget.isFullscreen
       ? MediaQuery.maybeOf(context)?.padding ?? EdgeInsets.zero

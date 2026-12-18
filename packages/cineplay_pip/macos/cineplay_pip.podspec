@@ -7,7 +7,7 @@ Picture-in-Picture playback handoff and restoration for macOS.
                        DESC
   s.homepage         = 'https://github.com/iebb/cineplay'
   s.license          = { :type => 'BSD-3-Clause', :file => '../LICENSE' }
-  s.author           = { 'f-videoplayer contributors' => 'https://github.com/iebb/cineplay' }
+  s.author           = { 'Cineplay contributors' => 'https://github.com/iebb/cineplay' }
   s.source           = { :path => '.' }
   s.source_files     = 'cineplay_pip/Sources/cineplay_pip/**/*'
   s.frameworks       = 'AVFoundation', 'AVKit'

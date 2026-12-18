@@ -46,7 +46,7 @@ class _ExampleHome extends StatefulWidget {
 }
 
 class _ExampleHomeState extends State<_ExampleHome> {
-  static const _pipSessionId = 'f-videoplayer-example';
+  static const _pipSessionId = 'cineplay-example';
 
   final _playerKey = GlobalKey();
   // A stable identity prevents unrelated parent rebuilds from replacing the

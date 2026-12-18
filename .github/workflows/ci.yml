@@ -21,6 +21,36 @@ env:
   EXAMPLE: packages/cineplay/example
 
 jobs:
+  codecs:
+    name: Playback and timestamped frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/cineplay_codecs
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Generate video, audio and multitrack fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          bash tool/fixtures.sh "$RUNNER_TEMP/fixtures"
+          echo 'pcm.!default { type null }' > "$RUNNER_TEMP/alsa.conf"
+      - name: Test bundled decoder without an audio device
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          ALSA_CONFIG_PATH="$RUNNER_TEMP/alsa.conf" CINEPLAY_FIXTURES="$RUNNER_TEMP/fixtures" flutter test
+          if readelf -d build/native_assets/linux/libcineplay_codecs.so | grep -E 'NEEDED.*lib(avcodec|avformat|avutil|swscale|swresample)'; then
+            echo "Unexpected runtime dependency on the system FFmpeg" >&2
+            exit 1
+          fi
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -38,7 +68,7 @@ jobs:
           test -f THIRD_PARTY_NOTICES.md
           test -f packages/cineplay_linux/LICENSE
           test -f packages/cineplay/THIRD_PARTY_NOTICES.md
-          # Native previews must not pull FFmpeg back into Linux bundles.
+          # Native previews must not link host FFmpeg on Linux.
           if grep -q 'fc_native_video_thumbnail:' packages/cineplay/{,example/}pubspec.yaml; then
             echo 'Use the built-in thumbnail implementation' >&2
             exit 1

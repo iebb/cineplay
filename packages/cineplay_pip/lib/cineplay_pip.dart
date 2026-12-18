@@ -71,8 +71,6 @@ final class _FVideoPictureInPictureSession {
   bool stopping = false;
 }
 
-enum _PictureInPictureBackend { activePlayer, nativePlatform }
-
 /// Manages native picture-in-picture sessions by their application-defined IDs.
 class FVideoPictureInPicture {
   FVideoPictureInPicture._();
@@ -81,7 +79,6 @@ class FVideoPictureInPicture {
     'cineplay/picture_in_picture',
   );
   static final Map<String, _FVideoPictureInPictureSession> _sessionsById = {};
-  static final Map<String, _PictureInPictureBackend> _backendById = {};
   static bool _handlerAttached = false;
 
   /// Whether the current platform has a native implementation.
@@ -215,9 +212,7 @@ class FVideoPictureInPicture {
     try {
       final prepared =
           await _channel.invokeMethod<bool>('prepare', arguments) ?? false;
-      if (prepared) {
-        _backendById[id] = _PictureInPictureBackend.nativePlatform;
-      } else {
+      if (!prepared) {
         _sessionsById.remove(id);
       }
       return prepared;
@@ -301,7 +296,6 @@ class FVideoPictureInPicture {
   /// Releases the prepared session and its callbacks for [id].
   static Future<void> cancelPrepared(String id) async {
     if (!isSupportedPlatform) return;
-    _backendById.remove(id);
     _sessionsById.remove(id);
     _attachHandler();
     try {
@@ -318,33 +312,19 @@ class FVideoPictureInPicture {
     } catch (_) {}
   }
 
-  static bool usesActivePlayer(String id) =>
-      _backendById[id] == _PictureInPictureBackend.activePlayer;
+  @Deprecated('Native PiP uses the source URI.')
+  static bool usesActivePlayer(String id) => false;
 
   static void _attachHandler() {
     if (_handlerAttached) return;
     _handlerAttached = true;
-    _channel.setMethodCallHandler(
-      (call) => _handleNativeCallback(
-        call,
-        sourceBackend: _PictureInPictureBackend.nativePlatform,
-      ),
-    );
+    _channel.setMethodCallHandler(_handleNativeCallback);
   }
 
-  static Future<Object?> _handleNativeCallback(
-    MethodCall call, {
-    _PictureInPictureBackend? sourceBackend,
-  }) async {
+  static Future<Object?> _handleNativeCallback(MethodCall call) async {
     final args = call.arguments as Map?;
     final id = args?['id'] as String?;
     if (id == null) {
-      return call.method == 'restoreRequested' ? false : null;
-    }
-    final registeredBackend = _backendById[id];
-    if (sourceBackend != null &&
-        registeredBackend != null &&
-        registeredBackend != sourceBackend) {
       return call.method == 'restoreRequested' ? false : null;
     }
     final position = _positionFromArguments(args);
@@ -409,7 +389,6 @@ class FVideoPictureInPicture {
         } catch (_) {}
         if (identical(_sessionsById[id], session)) {
           _sessionsById.remove(id);
-          _backendById.remove(id);
         }
         return null;
       default:
@@ -498,7 +477,6 @@ class FVideoPictureInPicture {
   @visibleForTesting
   static void debugRegisterSession({
     required String id,
-    bool? usesActivePlayer,
     FVideoPictureInPictureStopped? onStop,
     FVideoPictureInPictureRestoreRequested? onRestoreRequested,
     FVideoPictureInPictureLifecycleCallback? onEntered,
@@ -512,29 +490,14 @@ class FVideoPictureInPicture {
       onRestored: onRestored,
       onActionRequested: onActionRequested,
     );
-    if (usesActivePlayer != null) {
-      _backendById[id] = usesActivePlayer
-          ? _PictureInPictureBackend.activePlayer
-          : _PictureInPictureBackend.nativePlatform;
-    }
   }
 
   @visibleForTesting
-  static Future<Object?> debugHandleNativeCallback(
-    MethodCall call, {
-    bool? fromActivePlayer,
-  }) => _handleNativeCallback(
-    call,
-    sourceBackend: fromActivePlayer == null
-        ? null
-        : fromActivePlayer
-        ? _PictureInPictureBackend.activePlayer
-        : _PictureInPictureBackend.nativePlatform,
-  );
+  static Future<Object?> debugHandleNativeCallback(MethodCall call) =>
+      _handleNativeCallback(call);
 
   @visibleForTesting
   static void debugClearSessions() {
     _sessionsById.clear();
-    _backendById.clear();
   }
 }

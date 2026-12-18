@@ -7,6 +7,31 @@ import 'package:cineplay/cineplay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'a missed native frame preserves the request and custom provider priority',
+    () async {
+      const request = FVideoThumbnailRequest(
+        source: FVideoSource.file('/clip.mkv'),
+        position: Duration(milliseconds: 1450),
+        maxWidth: 270,
+      );
+      addTearDown(() {
+        FVideoThumbnail.fallbackProvider = null;
+        FVideoThumbnail.platformProvider = null;
+      });
+      var calls = 0;
+      FVideoThumbnail.fallbackProvider = (r) async {
+        calls++;
+        expect(r, same(request));
+        return Uint8List.fromList([7]);
+      };
+      expect(await FVideoThumbnail.generateRequest(request), [7]);
+      FVideoThumbnail.platformProvider = (_) async => Uint8List.fromList([8]);
+      expect(await FVideoThumbnail.generateRequest(request), [8]);
+      expect(calls, 1);
+    },
+  );
+
   test('thumbnail request validates reusable provider parameters', () {
     const request = FVideoThumbnailRequest(
       source: FVideoSource.network('https://example.invalid/video.mp4'),
