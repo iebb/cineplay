@@ -100,9 +100,22 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # Keep the browser separate from runner image updates. The bundled
+      # browser stalled after Wasm compilation on the 20261214 Ubuntu image.
+      - name: Prepare Chrome Headless Shell
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 --max-time 120 -o shell.zip \
+            https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          echo '698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802  shell.zip' | sha256sum -c -
+          unzip -q shell.zip
+          browser="$RUNNER_TEMP/chrome-headless-shell-linux64/chrome-headless-shell"
+          "$browser" --version
+          echo "CHROME_EXECUTABLE=$browser" >> "$GITHUB_ENV"
       - name: Test player and platform fallbacks in Chrome
+        timeout-minutes: 5
         working-directory: ${{ env.CORE }}
-        run: flutter test --platform chrome --wasm test/video_source_test.dart test/video_player_core_test.dart
+        run: flutter test -r expanded --platform chrome --wasm test/video_source_test.dart test/video_player_core_test.dart
       - name: Build WebAssembly and JavaScript example
         working-directory: ${{ env.EXAMPLE }}
         run: flutter build web --release --wasm
