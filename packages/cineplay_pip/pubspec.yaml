@@ -8,7 +8,7 @@ topics:
   - video
   - picture-in-picture
   - media
-  - player
+  - video-player
 
 environment:
   sdk: ^3.12.2

@@ -1,11 +1,11 @@
 {
-    "name": "F Video Player",
-    "short_name": "F Video",
+    "name": "Cineplay",
+    "short_name": "Cineplay",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0C0E12",
     "theme_color": "#0C0E12",
-    "description": "Cross-platform F Video Player examples.",
+    "description": "Try Cineplay, a Flutter video player for the web. Play a sample video, switch between built-in and custom controls, and test keyboard shortcuts.",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -31,7 +31,7 @@ class ExampleApp extends StatelessWidget {
     child: WidgetsApp(
       color: _Palette.canvas,
       debugShowCheckedModeBanner: false,
-      title: 'Cineplay',
+      title: kIsWeb ? 'Cineplay · Flutter video player demo' : 'Cineplay',
       pageRouteBuilder: _buildPageRoute,
       home: const _ExampleHome(),
     ),

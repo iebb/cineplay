@@ -1,5 +1,5 @@
 name: cineplay
-description: Responsive Flutter video player with accessible controls and independent desktop windows.
+description: Flutter video player for mobile, web and desktop with customizable controls, chapters, scrub previews, keyboard shortcuts and separate windows.
 version: 1.0.0
 homepage: https://github.com/iebb/cineplay
 repository: https://github.com/iebb/cineplay
@@ -7,9 +7,12 @@ issue_tracker: https://github.com/iebb/cineplay/issues
 topics:
   - video
   - media
-  - player
+  - video-player
   - desktop
   - accessibility
+screenshots:
+  - description: Cineplay on Flutter web with the seek bar, playback controls, volume, speed and fullscreen buttons visible.
+    path: doc/cineplay.jpg
 
 # Desktop windows are optional at runtime. Hosts register their own
 # video_player implementations on Linux and Windows (see example/).

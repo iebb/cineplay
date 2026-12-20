@@ -1,54 +1,48 @@
-# cineplay
+# Cineplay · Flutter video player
 
-A responsive, accessible, cross-platform Flutter video player with zero Material or Cupertino dependencies, replaceable chrome, chapter markers, scrub preview caching, keyboard shortcuts, and independent desktop windows.
+Cineplay gives Flutter apps customizable playback controls, video chapters,
+scrub previews, captions and keyboard shortcuts. It runs on Android, iOS,
+macOS, Windows, Linux and the web, including WebAssembly (Wasm).
 
----
+Cineplay is a spin-off from [Mithka’s video player](https://github.com/iebb/mithka).
+The widgets use `flutter/widgets.dart` and draw their own icons. You can use
+them without Material, Cupertino or any Telegram dependencies.
 
-## Features
+[Example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example) · [API reference](https://pub.dev/documentation/cineplay/latest/) · [Picture-in-picture](https://pub.dev/packages/cineplay_pip)
 
-- **Pure `flutter/widgets.dart` core**: No Material, Cupertino, or built-in icon font dependencies.
-- **Playback** on Android, iOS, macOS, Web, Windows, and Linux. See [Platform setup](#platform-setup) for desktop backends.
-- **Replaceable chrome**: Built-in high-contrast default controls, or supply your own `chromeBuilder` powered by immutable `FVideoChromeSnapshot` and `FVideoActions`.
-- **Chapters & timeline ticks**: `FVideoChapter` + `FVideoChapter.parseFromText` + `FVideoSlider` chapter tick markers.
-- **Viewer transforms & precision controls**: Live loop toggle, 90° clockwise rotation, Fit/Fill toggle, frame-by-frame stepping, and frame snapshot capture.
-- **LRU scrub thumbnail cache**: `FVideoThumbnailCache` with bucket quantization and in-flight deduplication.
-- **Reliable control auto-hide**: Filters sub-pixel mouse jitter, hides promptly on pointer exit, and always lets explicit taps hide controls even when system accessibility services are enabled.
-- **Independent desktop windows**: Native multi-window playback on macOS, Windows, and Linux with fullscreen and always-on-top pinning (`FVideoDesktopWindows`).
-
----
-
-## Quick Start
+## Quick start
 
 Use `Cineplay(...)` for new players. Existing `FVideoPlayer(...)` calls keep working through a type alias. Both names accept the same arguments.
 
-```yaml
-dependencies:
-  cineplay: ^1.0.0
-```
+Run `flutter pub add cineplay` with Flutter 3.44+ and Dart 3.12.2+.
+On Windows and Linux, add the backend listed in [Platform setup](#platform-setup).
+
+Place `ClipPlayer` in your widget tree. Tap play or press **Space** to start
+Flutter’s sample video. Set `autofocus` to `false` if another widget should
+receive keyboard input first.
 
 ```dart
 import 'package:cineplay/cineplay.dart';
 import 'package:flutter/widgets.dart';
 
-class MovieView extends StatelessWidget {
-  const MovieView({super.key});
+class ClipPlayer extends StatelessWidget {
+  const ClipPlayer({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Cineplay(
-      source: const FVideoSource.network('https://example.com/sample.mp4'),
+  Widget build(BuildContext context) => const AspectRatio(
+    aspectRatio: 16 / 9,
+    child: Cineplay(
+      source: FVideoSource.network(
+        'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+      ),
+      autoplay: false,
       autofocus: true,
-      enableScrollVolume: true,
-      chapters: const [
-        FVideoChapter(position: Duration.zero, title: 'Intro'),
-        FVideoChapter(position: Duration(minutes: 1, seconds: 20), title: 'Scene 1'),
-      ],
-    );
-  }
+    ),
+  );
 }
 ```
 
-### Platform setup
+## Platform setup
 
 Flutter registers the playback plugin when your app includes the appropriate
 dependencies. The [example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example)
@@ -74,16 +68,20 @@ Add the entries you need under your app's `dependencies` alongside `cineplay`.
       path: packages/cineplay_linux
 ```
 
-Cineplay includes native thumbnail extraction on Android, iOS and macOS.
-Windows supplies a local file preview at the start of a clip. Use
-`thumbnailProvider` for other positions on Windows and for previews on Web or
-Linux. Remove any `fc_native_video_thumbnail` override added solely for Cineplay.
+For native picture-in-picture on Android 8+, iOS and macOS, install
+[cineplay_pip](https://pub.dev/packages/cineplay_pip) and follow its platform
+setup instructions. Your app connects the player’s `onPictureInPictureChanged`
+callback to the native session.
 
-### Controller imports
+Upgrading from before 0.8.0? Remove any `fc_native_video_thumbnail` override you added
+solely for Cineplay. See [Scrub previews](#scrub-previews) for platform limits.
 
-Apps that just pass an `FVideoSource` need no changes. If you supply a controller
-or options in an app that builds for Web, replace the `package:video_player/video_player.dart`
-import for those types with this one in 0.8.0.
+## Controller imports
+
+When you pass an `FVideoSource`, Cineplay creates and disposes the controller.
+If you pass a controller, your app is responsible for disposing it.
+For controllers and playback options shared between native and web builds,
+use this import in place of `package:video_player/video_player.dart`.
 
 ```dart
 import 'package:cineplay/video_player.dart';
@@ -96,20 +94,24 @@ speed, volume and timed captions. It does not accept a Flutter
 `video_player` controller or expose native track selection. Use a
 `ClosedCaptionFile` with a time-ordered list of `Caption` objects on Web.
 
-### Media Sources
+## Video sources
+
+Use `FVideoSource.network` for URLs and `FVideoSource.asset` for videos listed
+in your Flutter assets. Native apps can also open files with
+`FVideoSource.file`. If you already have a `Uri`, use `FVideoSource.uri` to
+select a file or network source.
 
 ```dart
-const FVideoSource.network('https://example.com/video.mp4', httpHeaders: {'Authorization': 'Bearer ...'});
-const FVideoSource.file('/path/to/video.mp4');
-const FVideoSource.asset('assets/intro.mp4');
-FVideoSource.uri(Uri.parse('https://example.com/video.mp4'));
+const intro = FVideoSource.asset('assets/intro.mp4');
+const download = FVideoSource.file('/path/to/video.mp4');
 ```
 
----
+For network requests that require custom `httpHeaders`, check your playback
+backend. The browser video element and `cineplay_linux` cannot send them.
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
-Enabled by default (`enableKeyboardShortcuts: true`) when the player has focus:
+Shortcuts work when the player has focus. Set `enableKeyboardShortcuts: false` to disable them.
 
 | Key | Action |
 | --- | --- |
@@ -121,18 +123,17 @@ Enabled by default (`enableKeyboardShortcuts: true`) when the player has focus:
 | `M` | Toggle mute |
 | `[` / `]` | Decrease / increase playback speed |
 | `Backspace` | Reset playback speed to `1.0×` |
-| `,` / `.` | Pause and step 1 frame backward / forward |
+| `,` / `.` | Pause and step backward / forward (33 ms by default, or use `frameStepDelegate`) |
 | `R` | Rotate video 90° clockwise |
 | `Z` | Toggle Fit (`BoxFit.contain`) / Fill (`BoxFit.cover`) |
-| `F` | Toggle fullscreen |
+| `F` | Request fullscreen through the host callback |
 | `P` | Toggle Picture-in-Picture (when `onPictureInPictureChanged` is set) |
 | `Esc` | Exit fullscreen → exit PiP → invoke `onClose` |
 
----
+## Video chapters
 
-## Chapters & Timestamp Parsing
-
-Parse YouTube/Telegram-style descriptions directly into sorted chapter markers:
+Turn timestamps in a message or video description into sorted chapter markers.
+Pass the result to the player’s `chapters` parameter.
 
 ```dart
 final chapters = FVideoChapter.parseFromText(
@@ -145,13 +146,19 @@ final chapters = FVideoChapter.parseFromText(
 );
 ```
 
-Pass `chapters` to `Cineplay` to render tick markers on the timeline and expose `scope.snapshot.currentChapter` plus `scope.actions.seekToChapter(...)`, `nextChapter()`, and `previousChapter()`.
+The timeline shows a tick for each chapter. Custom controls can read
+`scope.snapshot.currentChapter` and call `scope.actions.seekToChapter(...)`,
+`nextChapter()` or `previousChapter()`.
 
----
+## Scrub previews
 
-## Scrub Preview Caching
+Android, iOS and macOS can extract thumbnails from local files and network
+videos without custom headers. Windows can preview the start of a local file.
+Use `thumbnailProvider` for other positions on Windows, for web and Linux,
+or for assets and authenticated requests.
 
-Use `FVideoThumbnailCache` to quantize scrub positions and avoid redundant decodes or range fetches:
+Keep an `FVideoThumbnailCache` in your player’s state. This example reuses
+one preview per second and keeps up to 48 images in memory.
 
 ```dart
 final cache = FVideoThumbnailCache(
@@ -165,11 +172,11 @@ Cineplay(
 );
 ```
 
----
-
 ## Theming
 
-Install one `CineplayTheme` above your players. The default chrome, `CineplaySettingsMenu`, `CineplayControlButton`, and the menu building blocks all read it; explicit `chromeStyle`, `accentColor`, and `backgroundColor` arguments on `Cineplay` still win.
+Wrap your app in `CineplayTheme` to style the controls and settings menus
+for every player. Set `chromeStyle`, `accentColor` or `backgroundColor` on an
+individual `Cineplay` to override the theme.
 
 ```dart
 CineplayTheme(
@@ -185,12 +192,18 @@ CineplayTheme(
 );
 ```
 
-Controls use Cineplay's rounded icon set (`CineplayIcon(CineplayGlyph.play)`): filled transport shapes with circular-arc corners, 8.5% round-capped strokes, and circular hover/focus wash (set `controlBorderRadius` for a rounded square instead). Swap any glyph for your own artwork with `glyphBuilder`; return `null` to keep the built-in drawing:
+Use `glyphBuilder` to replace individual icons with your own artwork.
+Return `null` for any glyph that should keep the built-in drawing.
 
 ```dart
 CineplayThemeData(
   glyphBuilder: (context, glyph, color, size, shadow) => switch (glyph) {
-    CineplayGlyph.play => MyIcon.play(color: color, size: size),
+    CineplayGlyph.play => Image.asset(
+      'assets/play.png',
+      width: size,
+      height: size,
+      color: color,
+    ),
     _ => null,
   },
 );
@@ -198,11 +211,10 @@ CineplayThemeData(
 
 Build app-owned popovers that match the settings menu with `CineplayMenuSurface`, `CineplayMenuItem`, `CineplayMenuSection`, and `CineplayMenuDivider`.
 
----
+## Custom playback controls
 
-## Custom Chrome & Built-in Settings Menu
-
-Drop in `CineplaySettingsMenu` for one-click speed pills, loop, Fit/Fill, 90° rotation, chapter jumping, and optional quality/audio/subtitle pickers, or build bespoke buttons with `CineplayControlButton` (44×44 hit target, hover wash, keyboard focus ring):
+Use `CineplaySettingsMenu` for speed, looping, fit, rotation and chapters.
+You can also supply quality, audio and subtitle choices.
 
 ```dart
 Cineplay(
@@ -216,49 +228,45 @@ Cineplay(
 );
 ```
 
-Provide `chromeBuilder` to build a bespoke UI while keeping focus, keyboard shortcuts, lifecycle handling, buffering, rotation, fit, and captions player-owned:
+Use `chromeBuilder` to replace the controls with a single play/pause button.
+Cineplay still handles keyboard shortcuts, buffering and captions.
+To add an element above the video while keeping the default controls, use `overlayBuilder` instead.
 
 ```dart
 Cineplay(
   source: source,
   chromeBuilder: (context, scope) {
-    final snap = scope.snapshot;
-    final actions = scope.actions;
-    return AnimatedOpacity(
-      opacity: snap.controlsVisible ? 1 : 0,
-      duration: const Duration(milliseconds: 170),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: actions.togglePlayback,
-            child: Text(snap.value.isPlaying ? 'Pause' : 'Play'),
-          ),
-          GestureDetector(
-            onTap: actions.rotateClockwise,
-            child: const Text('Rotate'),
-          ),
-          GestureDetector(
-            onTap: actions.toggleFit,
-            child: Text(snap.fit == BoxFit.cover ? 'Fit' : 'Fill'),
-          ),
-        ],
+    final playing = scope.snapshot.value.isPlaying;
+    return Center(
+      child: CineplayControlButton(
+        label: playing ? 'Pause' : 'Play',
+        backgroundColor: const Color(0x99000000),
+        onTap: scope.actions.togglePlayback,
+        child: CineplayIcon(
+          playing ? CineplayGlyph.pause : CineplayGlyph.play,
+          size: 24,
+        ),
       ),
     );
   },
 );
 ```
 
----
+## Independent desktop windows
 
-## Independent Desktop Windows
+Call `FVideoDesktopWindows.initialize(arguments)` after
+`WidgetsFlutterBinding.ensureInitialized()` and before `runApp`. When it
+returns child window arguments, launch the player for that video. The
+[example entry point](https://github.com/iebb/cineplay/blob/master/packages/cineplay/example/lib/main.dart)
+shows how to handle both windows.
 
-Open detached native player windows on macOS, Windows, and Linux:
+On macOS, Windows and Linux, open a separate player from the main window.
 
 ```dart
 if (fVideoSupportsDesktopVideoWindows) {
   await FVideoDesktopWindows.instance.open(
     FVideoDesktopWindowArguments(
-      uri: Uri.parse('https://example.com/movie.mp4'),
+      uri: Uri.parse('https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4'),
       title: 'Movie',
       width: 1280,
       height: 720,
@@ -268,19 +276,13 @@ if (fVideoSupportsDesktopVideoWindows) {
 }
 ```
 
-Inside a detached child window, control fullscreen and always-on-top pinning:
+In the child window, you can enter fullscreen or toggle always-on-top mode.
 
 ```dart
 await FVideoDesktopWindows.setCurrentWindowFullscreen(true);
 await FVideoDesktopWindows.toggleCurrentWindowAlwaysOnTop();
 ```
 
----
-
-## Companion Packages
-
-- **[`cineplay_pip`](https://github.com/iebb/cineplay/tree/master/packages/cineplay_pip)**: Optional native Picture-in-Picture plugin for Android 8+, iOS, and macOS.
-
 ## License
 
-BSD-3-Clause.
+[BSD 3-Clause](https://github.com/iebb/cineplay/blob/master/LICENSE)
