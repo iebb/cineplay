@@ -266,7 +266,7 @@ class CineplayMenuDivider extends StatelessWidget {
   );
 }
 
-/// Ready-to-use, zero-Material/Cupertino settings panel for [FVideoPlayer].
+/// Ready-to-use, zero-Material/Cupertino settings panel for [Cineplay].
 ///
 /// Exposes one-click playback speed pills, loop toggle, Fit/Fill aspect mode,
 /// 90° rotation, chapter jumping, and optional quality/audio/subtitle pickers.

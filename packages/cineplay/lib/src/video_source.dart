@@ -5,7 +5,7 @@ import 'video_controller_factory.dart';
 
 enum FVideoSourceKind { network, file, asset }
 
-/// A platform-neutral description of media consumed by [FVideoPlayer].
+/// A platform-neutral description of media consumed by [Cineplay].
 ///
 /// A file source can be described on every platform, but its built-in
 /// controller factory is unavailable on the web. Web applications should use
@@ -73,7 +73,7 @@ class FVideoSource {
 
   /// Creates the official video_player controller for this source.
   ///
-  /// [videoPlayerOptionsOverride] is used by [FVideoPlayer] when it needs
+  /// [videoPlayerOptionsOverride] is used by [Cineplay] when it needs
   /// to own app lifecycle behavior. Direct callers normally leave it null.
   VideoPlayerController createController({
     VideoPlayerOptions? videoPlayerOptionsOverride,

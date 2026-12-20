@@ -7,5 +7,5 @@ VideoPlayerController createFileVideoController({
   required VideoPlayerOptions? videoPlayerOptions,
 }) => throw UnsupportedError(
   'FVideoSource.file is not supported on this platform. '
-  'Supply a VideoPlayerController or controllerBuilder to FVideoPlayer.',
+  'Supply a VideoPlayerController or controllerBuilder to Cineplay.',
 );

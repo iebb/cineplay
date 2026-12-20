@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'cineplay'
-  s.version = '0.8.0'
+  s.version = '1.0.0'
   s.summary = 'Native scrub previews for Cineplay.'
   s.homepage = 'https://github.com/iebb/cineplay'
   s.license = { :type => 'BSD-3-Clause', :file => '../LICENSE' }

@@ -19,9 +19,11 @@ A responsive, accessible, cross-platform Flutter video player with zero Material
 
 ## Quick Start
 
+Use `Cineplay(...)` for new players. Existing `FVideoPlayer(...)` calls keep working through a type alias. Both names accept the same arguments.
+
 ```yaml
 dependencies:
-  cineplay: ^0.8.0
+  cineplay: ^1.0.0
 ```
 
 ```dart
@@ -33,7 +35,7 @@ class MovieView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FVideoPlayer(
+    return Cineplay(
       source: const FVideoSource.network('https://example.com/sample.mp4'),
       autofocus: true,
       enableScrollVolume: true,
@@ -68,7 +70,7 @@ Add the entries you need under your app's `dependencies` alongside `cineplay`.
   cineplay_linux:
     git:
       url: https://github.com/iebb/cineplay.git
-      ref: v0.8.0
+      ref: v1.0.0
       path: packages/cineplay_linux
 ```
 
@@ -143,7 +145,7 @@ final chapters = FVideoChapter.parseFromText(
 );
 ```
 
-Pass `chapters` to `FVideoPlayer` to render tick markers on the timeline and expose `scope.snapshot.currentChapter` plus `scope.actions.seekToChapter(...)`, `nextChapter()`, and `previousChapter()`.
+Pass `chapters` to `Cineplay` to render tick markers on the timeline and expose `scope.snapshot.currentChapter` plus `scope.actions.seekToChapter(...)`, `nextChapter()`, and `previousChapter()`.
 
 ---
 
@@ -157,7 +159,7 @@ final cache = FVideoThumbnailCache(
   bucketDuration: const Duration(seconds: 1),
 );
 
-FVideoPlayer(
+Cineplay(
   source: source,
   thumbnailProvider: (request) => cache.resolve(request),
 );
@@ -167,7 +169,7 @@ FVideoPlayer(
 
 ## Theming
 
-Install one `CineplayTheme` above your players. The default chrome, `CineplaySettingsMenu`, `CineplayControlButton`, and the menu building blocks all read it; explicit `chromeStyle`, `accentColor`, and `backgroundColor` arguments on `FVideoPlayer` still win.
+Install one `CineplayTheme` above your players. The default chrome, `CineplaySettingsMenu`, `CineplayControlButton`, and the menu building blocks all read it; explicit `chromeStyle`, `accentColor`, and `backgroundColor` arguments on `Cineplay` still win.
 
 ```dart
 CineplayTheme(
@@ -203,7 +205,7 @@ Build app-owned popovers that match the settings menu with `CineplayMenuSurface`
 Drop in `CineplaySettingsMenu` for one-click speed pills, loop, Fit/Fill, 90° rotation, chapter jumping, and optional quality/audio/subtitle pickers, or build bespoke buttons with `CineplayControlButton` (44×44 hit target, hover wash, keyboard focus ring):
 
 ```dart
-FVideoPlayer(
+Cineplay(
   source: source,
   topTrailingBuilder: (context, scope) => CineplaySettingsMenu(
     scope: scope,
@@ -217,7 +219,7 @@ FVideoPlayer(
 Provide `chromeBuilder` to build a bespoke UI while keeping focus, keyboard shortcuts, lifecycle handling, buffering, rotation, fit, and captions player-owned:
 
 ```dart
-FVideoPlayer(
+Cineplay(
   source: source,
   chromeBuilder: (context, scope) {
     final snap = scope.snapshot;

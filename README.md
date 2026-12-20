@@ -30,7 +30,7 @@ class Clip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AspectRatio(
     aspectRatio: 16 / 9,
-    child: FVideoPlayer(
+    child: Cineplay(
       source: FVideoSource.network(
         'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
       ),
@@ -65,13 +65,13 @@ For other targets, supply a compatible `video_player` implementation.
 
 ```yaml
 dependencies:
-  cineplay: ^0.8.0
-  cineplay_pip: ^0.8.0
+  cineplay: ^1.0.0
+  cineplay_pip: ^1.0.0
   video_player_win: ^3.3.2
   cineplay_linux:
     git:
       url: https://github.com/iebb/cineplay.git
-      ref: v0.8.0
+      ref: v1.0.0
       path: packages/cineplay_linux
 ```
 

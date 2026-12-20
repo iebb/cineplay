@@ -6,6 +6,30 @@ import 'package:cineplay/cineplay.dart';
 import 'package:cineplay/video_player.dart';
 
 void main() {
+  testWidgets('Cineplay and its FVideoPlayer alias share state', (
+    tester,
+  ) async {
+    final controller = _FakeVideoPlayerController();
+    const source = FVideoSource.asset('unused.mp4');
+    const Cineplay legacy = FVideoPlayer(source: source);
+    expect(legacy.runtimeType, Cineplay);
+
+    await tester.pumpWidget(
+      _testHost(
+        FVideoPlayer(source: source, controller: controller, autoplay: false),
+      ),
+    );
+    final state = tester.state(find.byType(Cineplay));
+    await tester.pumpWidget(
+      _testHost(
+        Cineplay(source: source, controller: controller, autoplay: false),
+      ),
+    );
+    expect(tester.state(find.byType(FVideoPlayer)), same(state));
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   testWidgets('caller-owned controller follows lifecycle and is not disposed', (
     tester,
   ) async {

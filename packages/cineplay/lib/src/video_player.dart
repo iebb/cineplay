@@ -259,7 +259,7 @@ enum FVideoInteractionMode {
   /// behavior.
   builtIn,
 
-  /// Leaves surface pointer gestures to [FVideoPlayer.chromeBuilder].
+  /// Leaves surface pointer gestures to [Cineplay.chromeBuilder].
   ///
   /// Focus, keyboard shortcuts, pointer-wheel volume, playback state, the
   /// video surface, buffering feedback, and captions remain player-owned.
@@ -458,8 +458,12 @@ class FVideoPlayerLabels {
   final String live;
 }
 
-class FVideoPlayer extends StatefulWidget {
-  const FVideoPlayer({
+/// Compatibility name for [Cineplay] in applications using the pre-1.0 API.
+typedef FVideoPlayer = Cineplay;
+
+/// Plays a [FVideoSource] with configurable controls, captions and gestures.
+class Cineplay extends StatefulWidget {
+  const Cineplay({
     super.key,
     required this.source,
     this.width,
@@ -752,11 +756,10 @@ class FVideoPlayer extends StatefulWidget {
   final ValueChanged<int>? onRotationChanged;
 
   @override
-  State<FVideoPlayer> createState() => _FVideoPlayerState();
+  State<Cineplay> createState() => _CineplayState();
 }
 
-class _FVideoPlayerState extends State<FVideoPlayer>
-    with WidgetsBindingObserver {
+class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   static const _previewDebounceDuration = Duration(milliseconds: 200);
   static const _previewRequestTimeout = Duration(seconds: 2);
   static const _previewBucketDuration = Duration(seconds: 1);
@@ -858,7 +861,7 @@ class _FVideoPlayerState extends State<FVideoPlayer>
   }
 
   @override
-  void didUpdateWidget(covariant FVideoPlayer oldWidget) {
+  void didUpdateWidget(covariant Cineplay oldWidget) {
     super.didUpdateWidget(oldWidget);
     _validateConfiguration();
     if (oldWidget.source != widget.source ||
@@ -3220,7 +3223,7 @@ class _FVideoPlayerState extends State<FVideoPlayer>
 final class _FVideoActions implements FVideoActions {
   const _FVideoActions(this._state);
 
-  final _FVideoPlayerState _state;
+  final _CineplayState _state;
 
   bool get _active => _state.mounted;
 

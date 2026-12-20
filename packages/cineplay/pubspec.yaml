@@ -1,6 +1,6 @@
 name: cineplay
 description: Responsive Flutter video player with accessible controls and independent desktop windows.
-version: 0.8.0
+version: 1.0.0
 homepage: https://github.com/iebb/cineplay
 repository: https://github.com/iebb/cineplay
 issue_tracker: https://github.com/iebb/cineplay/issues

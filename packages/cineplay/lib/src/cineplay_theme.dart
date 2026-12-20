@@ -44,7 +44,7 @@ typedef CineplayGlyphBuilder =
 /// [CineplaySettingsMenu], [CineplayControlButton], and [CineplayIcon].
 ///
 /// Install it once with [CineplayTheme]; explicit widget arguments such as
-/// [FVideoPlayer.chromeStyle] still take precedence.
+/// [Cineplay.chromeStyle] still take precedence.
 @immutable
 class CineplayThemeData {
   const CineplayThemeData({

@@ -172,7 +172,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
     );
   }
 
-  Widget _buildPlayer() => FVideoPlayer(
+  Widget _buildPlayer() => Cineplay(
     key: _playerKey,
     source: sourceForExampleMode(_mode),
     controller: _mode == ExampleSourceMode.ownedController
@@ -857,7 +857,7 @@ class _ExampleWindowPlayer extends StatelessWidget {
     valueListenable: FVideoDesktopWindows.currentWindowFullscreen,
     builder: (context, fullscreen, _) => ColoredBox(
       color: _Palette.black,
-      child: FVideoPlayer(
+      child: Cineplay(
         source: FVideoSource.uri(arguments.uri),
         width: arguments.width,
         height: arguments.height,

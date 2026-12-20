@@ -1,3 +1,8 @@
+## 1.0.0
+
+- Use `Cineplay(...)` to create a player. `FVideoPlayer` remains an alias for the same widget, including its const constructor and state.
+- Existing controllers, sources, playback callbacks, and custom controls work with either name.
+
 ## 0.8.0
 
 - Declare Android, iOS, Linux, macOS, Web, and Windows support. Document desktop playback plugins and test WebAssembly in Chrome.

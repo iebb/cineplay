@@ -1,3 +1,8 @@
+## 1.0.0
+
+- Stable release alongside Cineplay 1.0.0. The picture-in-picture API and session behavior are unchanged.
+- Align the iOS and macOS plugin versions with the Dart package.
+
 ## 0.8.0
 
 - Use native picture-in-picture on Android, iOS, and macOS. The optional `playerId` argument is deprecated and ignored. Pass the source URI.

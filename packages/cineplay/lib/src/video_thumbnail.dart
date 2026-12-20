@@ -27,7 +27,7 @@ class FVideoThumbnailRequest {
 typedef FVideoThumbnailProvider =
     Future<Uint8List?> Function(FVideoThumbnailRequest request);
 
-/// Thumbnail generation used by both [FVideoPlayer] and host apps.
+/// Thumbnail generation used by both [Cineplay] and host apps.
 abstract final class FVideoThumbnail {
   /// Replaces the built-in platform thumbnailer used by [generateRequest].
   ///

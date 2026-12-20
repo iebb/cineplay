@@ -1,6 +1,6 @@
 name: cineplay_pip
 description: Native picture-in-picture for Flutter on Android, iOS and macOS with playback controls and session restoration.
-version: 0.8.0
+version: 1.0.0
 homepage: https://github.com/iebb/cineplay
 repository: https://github.com/iebb/cineplay
 issue_tracker: https://github.com/iebb/cineplay/issues
