@@ -6,18 +6,9 @@ automatically when you add the plugin to your app.
 
 ## Install the Linux backend
 
-Add these entries to your app’s `pubspec.yaml`, then run `flutter pub get`.
-The player comes from pub.dev and the Linux plugin comes from the matching Git tag.
-
-```yaml
-dependencies:
-  cineplay: ^1.0.0
-  cineplay_linux:
-    git:
-      url: https://github.com/iebb/cineplay.git
-      ref: v1.0.0
-      path: packages/cineplay_linux
-```
+Run `flutter pub add cineplay cineplay_linux` to use the
+[Cineplay widget](https://pub.dev/packages/cineplay). If your app uses
+Flutter’s `video_player` directly, run `flutter pub add video_player cineplay_linux`.
 
 ## Install GStreamer on Debian or Ubuntu
 
@@ -27,7 +18,7 @@ sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
 ```
 
 The development packages are needed to build. The playback plugins you need
-at runtime depend on the codecs in your videos. Try the [example app](../cineplay/example)
+at runtime depend on the codecs in your videos. Try the [example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example)
 with `flutter run -d linux`.
 
 Adapted from [Mithka’s Linux backend](https://github.com/iebb/mithka/tree/59fd303b4bb53d008e1e157278de60391c10f073) under the BSD 3-Clause license.

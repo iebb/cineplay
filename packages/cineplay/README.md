@@ -55,18 +55,19 @@ includes both desktop backends.
 | macOS | Enable `com.apple.security.network.client` for network playback in sandboxed apps. |
 | Web | Use a network URL or Flutter asset. Both JavaScript and WebAssembly use the browser's video element. Autoplay may require a user gesture. |
 | Windows | Add [video_player_win](https://pub.dev/packages/video_player_win) to use Media Foundation. |
-| Linux | Add [cineplay_linux](https://github.com/iebb/cineplay/tree/master/packages/cineplay_linux) and install GStreamer. This backend accepts files and HTTP(S) URLs without custom headers. |
+| Linux | Add [cineplay_linux](https://pub.dev/packages/cineplay_linux) and install GStreamer. This backend accepts files and HTTP(S) URLs without custom headers. |
 
 Add the entries you need under your app's `dependencies` alongside `cineplay`.
 
 ```yaml
   video_player_win: ^3.3.2
-  cineplay_linux:
-    git:
-      url: https://github.com/iebb/cineplay.git
-      ref: v1.0.0
-      path: packages/cineplay_linux
+  cineplay_linux: ^0.1.0
 ```
+
+For software decoding of local files and loopback HTTP streams, add
+[cineplay_codecs](https://pub.dev/packages/cineplay_codecs) and call
+`CineplayCodecs.install()` before creating any controllers in each engine.
+Keep the platform player installed for other sources.
 
 For native picture-in-picture on Android 8+, iOS and macOS, install
 [cineplay_pip](https://pub.dev/packages/cineplay_pip) and follow its platform

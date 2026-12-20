@@ -1,13 +1,33 @@
 name: cineplay_linux
-description: Linux video_player backend using GStreamer and a Flutter pixel buffer.
-publish_to: none
+description: GStreamer video playback for Cineplay and Flutter video_player on Linux, with local files and HTTP or HTTPS streams.
 version: 0.1.0
+homepage: https://github.com/iebb/cineplay
+repository: https://github.com/iebb/cineplay
+issue_tracker: https://github.com/iebb/cineplay/issues
+topics:
+  - video
+  - video-player
+  - linux
+  - gstreamer
+
+platforms:
+  linux:
+
 environment:
   sdk: ^3.12.2
+  flutter: '>=3.44.0'
+
 dependencies:
   flutter:
     sdk: flutter
   video_player_platform_interface: ^6.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  video_player: ^2.14.1
+
 flutter:
   plugin:
     implements: video_player

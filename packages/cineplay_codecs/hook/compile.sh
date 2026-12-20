@@ -42,7 +42,8 @@ case "$target" in
       libs="-lm -ldl -llog -latomic"
     else
       flags+=" --target=$cpu-linux-ohos --sysroot=$bin/../../sysroot"
-      libs="-lm -ldl -latomic"
+      # OpenHarmony's Clang provides atomic builtins without libatomic.
+      libs="-lm -ldl -Wl,-z,defs"
     fi
     ld+=" -Wl,-z,max-page-size=16384"
     ;;

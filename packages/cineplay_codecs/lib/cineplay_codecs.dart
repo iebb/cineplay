@@ -40,6 +40,7 @@ class _Player {
 class CineplayCodecs extends VideoPlayerPlatform {
   CineplayCodecs(this.host);
 
+  /// Wraps the registered platform once per engine and returns the wrapper.
   static CineplayCodecs install() {
     final host = VideoPlayerPlatform.instance;
     if (host is CineplayCodecs) return host;
@@ -53,6 +54,8 @@ class CineplayCodecs extends VideoPlayerPlatform {
   int _next = 1;
   static int _active = 0;
 
+  /// Returns a PNG preview from a local file or loopback stream, or null
+  /// when the source is unavailable or three frame requests are in flight.
   static Future<Uint8List?> thumbnail(
     Uri uri,
     Duration position, {
@@ -171,6 +174,7 @@ class CineplayCodecs extends VideoPlayerPlatform {
     s.refreshCaption();
   }
 
+  /// Reads the frame interval and chapter markers without starting playback.
   static Future<
     ({
       Duration frameDuration,

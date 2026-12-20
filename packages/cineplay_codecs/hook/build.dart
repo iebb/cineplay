@@ -56,7 +56,10 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
     _ => os.name,
   };
   final version = switch (os) {
+    // Flutter 3.44 resolves code_assets 1.x, which lacks deploymentVersion.
+    // ignore: deprecated_member_use
     OS.iOS => code.iOS.targetVersion,
+    // ignore: deprecated_member_use
     OS.macOS => code.macOS.targetVersion,
     OS.android => code.android.targetNdkApi,
     _ => 0,

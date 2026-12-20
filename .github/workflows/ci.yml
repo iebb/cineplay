@@ -83,9 +83,9 @@ jobs:
       - name: Analyze and test Picture in Picture
         working-directory: ${{ env.PIP }}
         run: flutter pub get && flutter analyze --fatal-infos && flutter test
-      - name: Analyze Linux backend
+      - name: Analyze and test Linux backend
         working-directory: packages/cineplay_linux
-        run: flutter pub get && flutter analyze --fatal-infos
+        run: flutter pub get && flutter analyze --fatal-infos && flutter test
       - name: Analyze and test example
         working-directory: ${{ env.EXAMPLE }}
         run: flutter pub get && flutter analyze --fatal-infos && flutter test

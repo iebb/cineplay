@@ -61,7 +61,7 @@ Web builds use the browser’s video element. Available codecs depend on the dev
 | macOS | Enable `com.apple.security.network.client` for network video in sandboxed apps. |
 | Web | Use a URL or Flutter asset. JavaScript and WebAssembly (Wasm) builds support playback. Browsers may require a tap to start. |
 | Windows | Run `flutter pub add video_player_win` to use Media Foundation. |
-| Linux | Add [cineplay_linux and GStreamer](packages/cineplay_linux/README.md) for files and HTTP(S) URLs without custom headers. |
+| Linux | Run `flutter pub add cineplay_linux` and [install GStreamer](packages/cineplay_linux/README.md) for files and HTTP(S) URLs without custom headers. |
 
 ## Customize playback
 
@@ -69,6 +69,7 @@ Web builds use the browser’s video element. Available codecs depend on the dev
   Cineplay handles focus, playback state and [keyboard shortcuts](packages/cineplay/README.md#keyboard-shortcuts) without requiring Material or Cupertino.
 - **Video chapters** — [Turn timestamps into chapter markers](packages/cineplay/README.md#video-chapters) so viewers can jump to a section.
 - **Seek previews** — [Cache thumbnails](packages/cineplay/README.md#scrub-previews) as viewers drag the timeline. Bring your own preview images on web and Linux.
+- **Software decoding** — Add [cineplay_codecs](https://pub.dev/packages/cineplay_codecs) for local playback fallback, frame stepping and PNG capture.
 - **Picture-in-picture** — Add [cineplay_pip](https://pub.dev/packages/cineplay_pip) for Android 8+, iOS and macOS. Follow the [native setup guide](packages/cineplay_pip/README.md) to connect system controls.
 - **Desktop windows** — [Open a second player window](packages/cineplay/README.md#independent-desktop-windows) on macOS, Windows or Linux and optionally keep it on top.
 

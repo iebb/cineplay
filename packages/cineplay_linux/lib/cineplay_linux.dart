@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
+/// GStreamer implementation of [VideoPlayerPlatform] for local files and
+/// HTTP(S) URLs without custom headers. Each player uses a Flutter texture.
 class CineplayLinux extends VideoPlayerPlatform {
+  /// Registers this backend with Flutter's video player on Linux.
   static void registerWith() => VideoPlayerPlatform.instance = CineplayLinux();
   static const _channel = MethodChannel('cineplay/linux');
   final _events = <int, StreamController<VideoEvent>>{};
