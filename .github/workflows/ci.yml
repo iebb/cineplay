@@ -80,6 +80,8 @@ jobs:
       - name: Analyze and test core
         working-directory: ${{ env.CORE }}
         run: flutter pub get && flutter analyze --fatal-infos && flutter test
+      - name: Test mobile export without the desktop window manager
+        run: bash tool/check_mobile.sh
       - name: Analyze and test Picture in Picture
         working-directory: ${{ env.PIP }}
         run: flutter pub get && flutter analyze --fatal-infos && flutter test

@@ -8,6 +8,7 @@
 - [Quick start](https://raw.githubusercontent.com/iebb/cineplay/master/packages/cineplay/example/lib/quick_start.dart): runnable Flutter entry point.
 - [API reference](https://pub.dev/documentation/cineplay/latest/cineplay/): Cineplay, CineplaySource, controls, themes, captions, chapters and desktop windows.
 - [Integration guide](https://raw.githubusercontent.com/iebb/cineplay/master/packages/cineplay/README.md): controller ownership, keyboard shortcuts, seek previews and custom controls.
+- [Mobile export](https://raw.githubusercontent.com/iebb/cineplay/master/docs/mobile.md): Android, iOS and web without multi_window_manager.
 - [Web-only export](https://raw.githubusercontent.com/iebb/cineplay/master/docs/web.md): Flutter SDK-only path dependency for JavaScript and Wasm.
 
 ## Optional packages

@@ -1,7 +1,7 @@
 # Flutter SDK-only video player for web
 
-Use the standard [Cineplay package](https://pub.dev/packages/cineplay) if
-your app also targets native platforms. For a browser-only project, this
+For desktop apps use the standard [Cineplay package](https://pub.dev/packages/cineplay).
+For Android and iOS use the [mobile export](mobile.md). For a browser-only project, this
 export keeps the same widgets and imports and requires only the Flutter SDK.
 It uses the browser’s HTML video element for JavaScript and WebAssembly.
 

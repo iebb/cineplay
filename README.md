@@ -111,11 +111,16 @@ An MP4 extension alone does not guarantee playback. For local files on native
 platforms, [cineplay_codecs](https://pub.dev/packages/cineplay_codecs) offers
 optional software decoding. Browsers use their own decoders.
 
-### Can I use Cineplay with only the Flutter SDK?
+### Can I use Cineplay without desktop dependencies?
 
-Web-only projects can [export a Flutter SDK-only package](https://github.com/iebb/cineplay/blob/master/docs/web.md).
-The standard package depends on `video_player` for native controllers and
-`multi_window_manager` for desktop windows.
+| App targets | Installation | Direct dependencies beyond Flutter |
+| --- | --- | --- |
+| Any app targeting desktop | [Standard package](https://pub.dev/packages/cineplay) | `video_player`, `multi_window_manager` |
+| Android, iOS and web | [Mobile export](https://github.com/iebb/cineplay/blob/master/docs/mobile.md) | `video_player` |
+| Web only | [Flutter SDK-only export](https://github.com/iebb/cineplay/blob/master/docs/web.md) | None |
+
+Both exports keep the same Dart imports. Generate them from a source checkout
+and use a path dependency. Use the standard package for independent desktop windows.
 
 ### How do I upgrade from 1.0?
 
