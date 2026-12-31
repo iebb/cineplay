@@ -4,28 +4,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Receives the final position if the platform provides it on dismissal.
-typedef FVideoPictureInPictureStopped =
+typedef CineplayPictureInPictureStopped =
     FutureOr<void> Function(Duration? finalPosition);
 
 /// Return true after restoring the inline player from the supplied snapshot.
-typedef FVideoPictureInPictureRestoreRequested =
-    FutureOr<bool> Function(FVideoPictureInPictureSnapshot snapshot);
+typedef CineplayPictureInPictureRestoreRequested =
+    FutureOr<bool> Function(CineplayPictureInPictureSnapshot snapshot);
 
 /// Receives playback state when the system enters or restores a session.
-typedef FVideoPictureInPictureLifecycleCallback =
-    FutureOr<void> Function(FVideoPictureInPictureSnapshot snapshot);
+typedef CineplayPictureInPictureLifecycleCallback =
+    FutureOr<void> Function(CineplayPictureInPictureSnapshot snapshot);
 
 /// Handles a playback command from the system picture-in-picture controls.
-typedef FVideoPictureInPictureActionCallback =
-    FutureOr<void> Function(FVideoPictureInPictureAction action);
+typedef CineplayPictureInPictureActionCallback =
+    FutureOr<void> Function(CineplayPictureInPictureAction action);
 
 /// Commands the system can send to the inline player.
-enum FVideoPictureInPictureAction { play, pause }
+enum CineplayPictureInPictureAction { play, pause }
 
 /// Playback state captured during a picture-in-picture transition.
 @immutable
-final class FVideoPictureInPictureSnapshot {
-  const FVideoPictureInPictureSnapshot({
+final class CineplayPictureInPictureSnapshot {
+  const CineplayPictureInPictureSnapshot({
     required this.position,
     required this.playing,
     required this.speed,
@@ -52,8 +52,8 @@ final class FVideoPictureInPictureSnapshot {
   final bool muted;
 }
 
-final class _FVideoPictureInPictureSession {
-  _FVideoPictureInPictureSession({
+final class _CineplayPictureInPictureSession {
+  _CineplayPictureInPictureSession({
     this.onStop,
     this.onRestoreRequested,
     this.onEntered,
@@ -61,24 +61,24 @@ final class _FVideoPictureInPictureSession {
     this.onActionRequested,
   });
 
-  final FVideoPictureInPictureStopped? onStop;
-  final FVideoPictureInPictureRestoreRequested? onRestoreRequested;
-  final FVideoPictureInPictureLifecycleCallback? onEntered;
-  final FVideoPictureInPictureLifecycleCallback? onRestored;
-  final FVideoPictureInPictureActionCallback? onActionRequested;
+  final CineplayPictureInPictureStopped? onStop;
+  final CineplayPictureInPictureRestoreRequested? onRestoreRequested;
+  final CineplayPictureInPictureLifecycleCallback? onEntered;
+  final CineplayPictureInPictureLifecycleCallback? onRestored;
+  final CineplayPictureInPictureActionCallback? onActionRequested;
   bool active = false;
   bool restoreAttempted = false;
   bool stopping = false;
 }
 
 /// Manages native picture-in-picture sessions by their application-defined IDs.
-class FVideoPictureInPicture {
-  FVideoPictureInPicture._();
+class CineplayPictureInPicture {
+  CineplayPictureInPicture._();
 
   static const MethodChannel _channel = MethodChannel(
     'cineplay/picture_in_picture',
   );
-  static final Map<String, _FVideoPictureInPictureSession> _sessionsById = {};
+  static final Map<String, _CineplayPictureInPictureSession> _sessionsById = {};
   static bool _handlerAttached = false;
 
   /// Whether the current platform has a native implementation.
@@ -122,11 +122,11 @@ class FVideoPictureInPicture {
     String? playLabel,
     String? pauseLabel,
     @Deprecated('Native PiP uses the source URI.') int? playerId,
-    FVideoPictureInPictureStopped? onStop,
-    FVideoPictureInPictureRestoreRequested? onRestoreRequested,
-    FVideoPictureInPictureLifecycleCallback? onEntered,
-    FVideoPictureInPictureLifecycleCallback? onRestored,
-    FVideoPictureInPictureActionCallback? onActionRequested,
+    CineplayPictureInPictureStopped? onStop,
+    CineplayPictureInPictureRestoreRequested? onRestoreRequested,
+    CineplayPictureInPictureLifecycleCallback? onEntered,
+    CineplayPictureInPictureLifecycleCallback? onRestored,
+    CineplayPictureInPictureActionCallback? onActionRequested,
   }) async {
     if (!isSupportedPlatform) return false;
     final prepared = await prepare(
@@ -181,15 +181,15 @@ class FVideoPictureInPicture {
     String? playLabel,
     String? pauseLabel,
     @Deprecated('Native PiP uses the source URI.') int? playerId,
-    FVideoPictureInPictureStopped? onStop,
-    FVideoPictureInPictureRestoreRequested? onRestoreRequested,
-    FVideoPictureInPictureLifecycleCallback? onEntered,
-    FVideoPictureInPictureLifecycleCallback? onRestored,
-    FVideoPictureInPictureActionCallback? onActionRequested,
+    CineplayPictureInPictureStopped? onStop,
+    CineplayPictureInPictureRestoreRequested? onRestoreRequested,
+    CineplayPictureInPictureLifecycleCallback? onEntered,
+    CineplayPictureInPictureLifecycleCallback? onRestored,
+    CineplayPictureInPictureActionCallback? onActionRequested,
   }) async {
     if (!isSupportedPlatform) return false;
     _attachHandler();
-    _sessionsById[id] = _FVideoPictureInPictureSession(
+    _sessionsById[id] = _CineplayPictureInPictureSession(
       onStop: onStop,
       onRestoreRequested: onRestoreRequested,
       onEntered: onEntered,
@@ -354,8 +354,8 @@ class FVideoPictureInPicture {
         final session = _sessionsById[id];
         if (session == null || session.stopping) return null;
         final action = switch (args?['action']) {
-          'play' => FVideoPictureInPictureAction.play,
-          'pause' => FVideoPictureInPictureAction.pause,
+          'play' => CineplayPictureInPictureAction.play,
+          'pause' => CineplayPictureInPictureAction.pause,
           _ => null,
         };
         if (action == null) return null;
@@ -444,7 +444,7 @@ class FVideoPictureInPicture {
     };
   }
 
-  static FVideoPictureInPictureSnapshot _snapshotFromArguments(
+  static CineplayPictureInPictureSnapshot _snapshotFromArguments(
     Map<dynamic, dynamic>? arguments,
   ) {
     final rawSpeed = arguments?['speed'];
@@ -454,7 +454,7 @@ class FVideoPictureInPicture {
     final muted = arguments?['muted'] is bool
         ? arguments!['muted'] as bool
         : false;
-    return FVideoPictureInPictureSnapshot(
+    return CineplayPictureInPictureSnapshot(
       position: _positionFromArguments(arguments) ?? Duration.zero,
       playing: arguments?['playing'] is bool
           ? arguments!['playing'] as bool
@@ -477,13 +477,13 @@ class FVideoPictureInPicture {
   @visibleForTesting
   static void debugRegisterSession({
     required String id,
-    FVideoPictureInPictureStopped? onStop,
-    FVideoPictureInPictureRestoreRequested? onRestoreRequested,
-    FVideoPictureInPictureLifecycleCallback? onEntered,
-    FVideoPictureInPictureLifecycleCallback? onRestored,
-    FVideoPictureInPictureActionCallback? onActionRequested,
+    CineplayPictureInPictureStopped? onStop,
+    CineplayPictureInPictureRestoreRequested? onRestoreRequested,
+    CineplayPictureInPictureLifecycleCallback? onEntered,
+    CineplayPictureInPictureLifecycleCallback? onRestored,
+    CineplayPictureInPictureActionCallback? onActionRequested,
   }) {
-    _sessionsById[id] = _FVideoPictureInPictureSession(
+    _sessionsById[id] = _CineplayPictureInPictureSession(
       onStop: onStop,
       onRestoreRequested: onRestoreRequested,
       onEntered: onEntered,
@@ -501,3 +501,27 @@ class FVideoPictureInPicture {
     _sessionsById.clear();
   }
 }
+
+/// Compatibility name for [CineplayPictureInPictureStopped].
+typedef FVideoPictureInPictureStopped = CineplayPictureInPictureStopped;
+
+/// Compatibility name for [CineplayPictureInPictureRestoreRequested].
+typedef FVideoPictureInPictureRestoreRequested =
+    CineplayPictureInPictureRestoreRequested;
+
+/// Compatibility name for [CineplayPictureInPictureLifecycleCallback].
+typedef FVideoPictureInPictureLifecycleCallback =
+    CineplayPictureInPictureLifecycleCallback;
+
+/// Compatibility name for [CineplayPictureInPictureActionCallback].
+typedef FVideoPictureInPictureActionCallback =
+    CineplayPictureInPictureActionCallback;
+
+/// Compatibility name for [CineplayPictureInPictureAction].
+typedef FVideoPictureInPictureAction = CineplayPictureInPictureAction;
+
+/// Compatibility name for [CineplayPictureInPictureSnapshot].
+typedef FVideoPictureInPictureSnapshot = CineplayPictureInPictureSnapshot;
+
+/// Compatibility name for [CineplayPictureInPicture].
+typedef FVideoPictureInPicture = CineplayPictureInPicture;

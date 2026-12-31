@@ -3,7 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'video_player.dart' show FVideoChromeStyle;
+import 'video_player.dart' show CineplayChromeStyle;
 
 /// Glyphs in Cineplay's built-in rounded icon set.
 ///
@@ -48,7 +48,7 @@ typedef CineplayGlyphBuilder =
 @immutable
 class CineplayThemeData {
   const CineplayThemeData({
-    this.chrome = const FVideoChromeStyle(),
+    this.chrome = const CineplayChromeStyle(),
     this.accentColor = const Color(0xFFFFFFFF),
     this.videoBackgroundColor = const Color(0xFF000000),
     this.surfaceColor = const Color(0xF0181A20),
@@ -80,7 +80,7 @@ class CineplayThemeData {
        assert(controlBorderRadius == null || controlBorderRadius >= 0);
 
   /// Colors, scrims, shadows, and transport sizes of the player chrome.
-  final FVideoChromeStyle chrome;
+  final CineplayChromeStyle chrome;
 
   /// Timeline progress, selected menu values, and other highlights.
   final Color accentColor;
@@ -155,7 +155,7 @@ class CineplayThemeData {
   );
 
   CineplayThemeData copyWith({
-    FVideoChromeStyle? chrome,
+    CineplayChromeStyle? chrome,
     Color? accentColor,
     Color? videoBackgroundColor,
     Color? surfaceColor,

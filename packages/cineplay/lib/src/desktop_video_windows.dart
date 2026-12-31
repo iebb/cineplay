@@ -15,32 +15,32 @@ export 'desktop_video_window_host.dart';
 ///
 /// Importing this library is safe on every Flutter platform. Unsupported
 /// platforms never initialize or invoke the native desktop-window plugin.
-bool get fVideoSupportsDesktopVideoWindows =>
-    FVideoDesktopWindows.instance.isSupported;
+bool get cineplaySupportsDesktopVideoWindows =>
+    CineplayDesktopWindows.instance.isSupported;
 
 /// Owns independent desktop windows and their host-side resources.
-class FVideoDesktopWindows {
-  FVideoDesktopWindows._(this._platform);
+class CineplayDesktopWindows {
+  CineplayDesktopWindows._(this._platform);
 
-  static final FVideoDesktopWindows instance = FVideoDesktopWindows._(
+  static final CineplayDesktopWindows instance = CineplayDesktopWindows._(
     implementation.createDesktopWindowsPlatform(),
   );
 
-  final FVideoDesktopWindowsPlatform _platform;
+  final CineplayDesktopWindowsPlatform _platform;
 
   bool get isSupported => _platform.isSupported;
 
   /// Whether this Flutter engine is currently running inside an independent
-  /// child video window created by [FVideoDesktopWindows].
+  /// child video window created by [CineplayDesktopWindows].
   static bool get isCurrentWindow => instance._platform.isCurrentWindow;
 
   /// Receives recoverable native-window failures.
   ///
   /// Operations still resolve gracefully (`open` returns `null`; commands are
   /// no-ops). When unset, failures are printed only in debug builds.
-  FVideoDesktopWindowErrorHandler? get onError => _platform.onError;
+  CineplayDesktopWindowErrorHandler? get onError => _platform.onError;
 
-  set onError(FVideoDesktopWindowErrorHandler? value) {
+  set onError(CineplayDesktopWindowErrorHandler? value) {
     _platform.onError = value;
   }
 
@@ -70,9 +70,9 @@ class FVideoDesktopWindows {
   ///
   /// The returned arguments are non-null only for a valid child video window.
   /// On unsupported platforms this is a side-effect-free no-op.
-  static Future<FVideoDesktopWindowArguments?> initialize(
+  static Future<CineplayDesktopWindowArguments?> initialize(
     List<String> arguments, {
-    String windowType = fVideoDesktopWindowType,
+    String windowType = cineplayDesktopWindowType,
   }) => instance._platform.initialize(arguments, windowType: windowType);
 
   /// Opens another independent player window.
@@ -81,8 +81,8 @@ class FVideoDesktopWindows {
   /// window. [onClosed] is called exactly once when that window closes or when
   /// opening it fails, making it suitable for releasing a retained stream.
   Future<int?> open(
-    FVideoDesktopWindowArguments arguments, {
-    FVideoDesktopWindowClosed? onClosed,
+    CineplayDesktopWindowArguments arguments, {
+    CineplayDesktopWindowClosed? onClosed,
     Duration timeout = const Duration(seconds: 20),
   }) => _platform.open(arguments, onClosed: onClosed, timeout: timeout);
 
@@ -144,3 +144,10 @@ class FVideoDesktopWindows {
   static Future<void> toggleCurrentWindowAlwaysOnTop() =>
       instance._platform.toggleCurrentWindowAlwaysOnTop();
 }
+
+/// Compatibility name for [cineplaySupportsDesktopVideoWindows].
+bool get fVideoSupportsDesktopVideoWindows =>
+    cineplaySupportsDesktopVideoWindows;
+
+/// Compatibility name for [CineplayDesktopWindows].
+typedef FVideoDesktopWindows = CineplayDesktopWindows;

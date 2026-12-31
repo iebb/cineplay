@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 /// Steps playback by a relative frame count (positive = forward, negative = backward).
-typedef FVideoFrameStepDelegate = FutureOr<void> Function(int frames);
+typedef CineplayFrameStepDelegate = FutureOr<void> Function(int frames);
 
 /// Captures the currently displayed video frame as encoded image bytes (typically PNG).
-typedef FVideoSnapshotDelegate =
+typedef CineplaySnapshotDelegate =
     FutureOr<Uint8List?> Function({int? width, int? height});
 
 /// A chapter or timestamp marker along a video's timeline.
 @immutable
-class FVideoChapter {
-  const FVideoChapter({required this.position, required this.title});
+class CineplayChapter {
+  const CineplayChapter({required this.position, required this.title});
 
   final Duration position;
   final String title;
@@ -23,12 +23,12 @@ class FVideoChapter {
 
   /// Extracts sorted, deduplicated chapter markers from plain text descriptions
   /// (such as `0:00 Intro`, `01:23 Part 2`, `1:02:15 - Finale`).
-  static List<FVideoChapter> parseFromText(
+  static List<CineplayChapter> parseFromText(
     String text, {
     Duration? maxDuration,
   }) {
-    if (text.trim().isEmpty) return const <FVideoChapter>[];
-    final bySeconds = <int, FVideoChapter>{};
+    if (text.trim().isEmpty) return const <CineplayChapter>[];
+    final bySeconds = <int, CineplayChapter>{};
     for (final rawLine in text.split(RegExp(r'\r?\n'))) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
@@ -59,21 +59,21 @@ class FVideoChapter {
       title = title.replaceFirst(RegExp(r'\s*[-–—:|•·]+$'), '').trim();
       bySeconds.putIfAbsent(
         position.inSeconds,
-        () => FVideoChapter(position: position, title: title),
+        () => CineplayChapter(position: position, title: title),
       );
     }
     final result = bySeconds.values.toList()
       ..sort((a, b) => a.position.compareTo(b.position));
-    return List<FVideoChapter>.unmodifiable(result);
+    return List<CineplayChapter>.unmodifiable(result);
   }
 
   /// Returns the chapter active at [position], or null when [chapters] is empty
   /// or [position] precedes the first chapter.
-  static FVideoChapter? activeAt(
-    List<FVideoChapter> chapters,
+  static CineplayChapter? activeAt(
+    List<CineplayChapter> chapters,
     Duration position,
   ) {
-    FVideoChapter? active;
+    CineplayChapter? active;
     for (final chapter in chapters) {
       if (chapter.position <= position) {
         active = chapter;
@@ -87,7 +87,7 @@ class FVideoChapter {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FVideoChapter &&
+      other is CineplayChapter &&
           other.position == position &&
           other.title == title;
 
@@ -97,8 +97,8 @@ class FVideoChapter {
 
 /// A selectable video stream quality (e.g. Auto, 1080p, 720p, 480p).
 @immutable
-class FVideoQualityOption {
-  const FVideoQualityOption({
+class CineplayQualityOption {
+  const CineplayQualityOption({
     required this.id,
     required this.label,
     this.width,
@@ -115,7 +115,7 @@ class FVideoQualityOption {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FVideoQualityOption &&
+      other is CineplayQualityOption &&
           other.id == id &&
           other.label == label &&
           other.width == width &&
@@ -128,8 +128,8 @@ class FVideoQualityOption {
 
 /// A selectable audio track exposed by the playback backend.
 @immutable
-class FVideoAudioTrack {
-  const FVideoAudioTrack({
+class CineplayAudioTrack {
+  const CineplayAudioTrack({
     required this.id,
     required this.label,
     this.language,
@@ -142,7 +142,7 @@ class FVideoAudioTrack {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FVideoAudioTrack &&
+      other is CineplayAudioTrack &&
           other.id == id &&
           other.label == label &&
           other.language == language;
@@ -153,8 +153,8 @@ class FVideoAudioTrack {
 
 /// A selectable subtitle track (embedded or external).
 @immutable
-class FVideoSubtitleTrack {
-  const FVideoSubtitleTrack({
+class CineplaySubtitleTrack {
+  const CineplaySubtitleTrack({
     required this.id,
     required this.label,
     this.language,
@@ -169,7 +169,7 @@ class FVideoSubtitleTrack {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FVideoSubtitleTrack &&
+      other is CineplaySubtitleTrack &&
           other.id == id &&
           other.label == label &&
           other.language == language &&
@@ -178,3 +178,21 @@ class FVideoSubtitleTrack {
   @override
   int get hashCode => Object.hash(id, label, language, isExternal);
 }
+
+/// Compatibility name for [CineplayFrameStepDelegate].
+typedef FVideoFrameStepDelegate = CineplayFrameStepDelegate;
+
+/// Compatibility name for [CineplaySnapshotDelegate].
+typedef FVideoSnapshotDelegate = CineplaySnapshotDelegate;
+
+/// Compatibility name for [CineplayChapter].
+typedef FVideoChapter = CineplayChapter;
+
+/// Compatibility name for [CineplayQualityOption].
+typedef FVideoQualityOption = CineplayQualityOption;
+
+/// Compatibility name for [CineplayAudioTrack].
+typedef FVideoAudioTrack = CineplayAudioTrack;
+
+/// Compatibility name for [CineplaySubtitleTrack].
+typedef FVideoSubtitleTrack = CineplaySubtitleTrack;

@@ -4,7 +4,7 @@ Use `cineplay_pip` to keep video playing in a floating system window while
 the viewer switches apps. Restore the inline player with the same position,
 speed, volume and playback state when the viewer returns.
 
-This optional plugin came from [Mithkaâ€™s video player](https://github.com/iebb/mithka).
+The plugin depends only on the Flutter SDK.
 Use it with [Cineplay](https://pub.dev/packages/cineplay) or connect your own
 controller through the [Dart session API](https://pub.dev/documentation/cineplay_pip/latest/).
 
@@ -20,8 +20,11 @@ controller through the [Dart session API](https://pub.dev/documentation/cineplay
 
 ```yaml
 dependencies:
-  cineplay_pip: ^1.0.0
+  cineplay_pip: ^1.1.0
 ```
+
+In 1.1, `CineplayPictureInPicture` is the preferred Dart name. Existing
+`FVideoPictureInPicture` calls and native registration continue to work.
 
 ### Android setup
 
@@ -40,7 +43,7 @@ Enable **Audio, AirPlay, and Picture in Picture** under Signing & Capabilities â
 
 ## Start and restore a PiP session
 
-Check `FVideoPictureInPicture.isSupported()` before showing a PiP button.
+Check `CineplayPictureInPicture.isSupported()` before showing a PiP button.
 Pass a stable session ID and the same URI your inline player uses. The
 following helper works with any controller that can apply a playback snapshot.
 
@@ -55,12 +58,12 @@ Future<bool> enterPictureInPicture({
   required String id,
   required Uri uri,
   required Size videoSize,
-  required FVideoPictureInPictureSnapshot playback,
+  required CineplayPictureInPictureSnapshot playback,
   required Future<void> Function(bool playing) setPlaying,
-  required Future<void> Function(FVideoPictureInPictureSnapshot) restore,
+  required Future<void> Function(CineplayPictureInPictureSnapshot) restore,
 }) async {
-  if (!await FVideoPictureInPicture.isSupported()) return false;
-  return FVideoPictureInPicture.start(
+  if (!await CineplayPictureInPicture.isSupported()) return false;
+  return CineplayPictureInPicture.start(
     id: id,
     uri: uri,
     videoSize: videoSize,
@@ -70,10 +73,10 @@ Future<bool> enterPictureInPicture({
     volume: playback.volume,
     muted: playback.muted,
     onActionRequested: (action) =>
-        setPlaying(action == FVideoPictureInPictureAction.play),
+        setPlaying(action == CineplayPictureInPictureAction.play),
     onEntered: (_) async {
       // Android keeps the inline player running in its activity.
-      if (!FVideoPictureInPicture.keepsFlutterPlayerInActivity) {
+      if (!CineplayPictureInPicture.keepsFlutterPlayerInActivity) {
         await setPlaying(false);
       }
     },
@@ -86,7 +89,7 @@ Future<bool> enterPictureInPicture({
 ```
 
 Return `true` from `onRestoreRequested` after your player has applied the
-snapshot. Call `FVideoPictureInPicture.stop()` when your app ends the session.
+snapshot. Call `CineplayPictureInPicture.stop()` when your app ends the session.
 
 ## License
 

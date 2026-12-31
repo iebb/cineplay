@@ -7,8 +7,8 @@ import 'video_thumbnail_backend_stub.dart'
     if (dart.library.io) 'video_thumbnail_backend_io.dart'
     as backend;
 
-class FVideoThumbnailRequest {
-  const FVideoThumbnailRequest({
+class CineplayThumbnailRequest {
+  const CineplayThumbnailRequest({
     required this.source,
     required this.position,
     this.maxWidth = 240,
@@ -16,7 +16,7 @@ class FVideoThumbnailRequest {
   }) : assert(maxWidth > 0),
        assert(quality >= 0 && quality <= 100);
 
-  final FVideoSource source;
+  final CineplaySource source;
   final Duration position;
   final int maxWidth;
   final int quality;
@@ -24,20 +24,20 @@ class FVideoThumbnailRequest {
 
 /// A host-supplied thumbnail implementation for platforms or media sources
 /// that need a custom decoder, authenticated requests, or an existing cache.
-typedef FVideoThumbnailProvider =
-    Future<Uint8List?> Function(FVideoThumbnailRequest request);
+typedef CineplayThumbnailProvider =
+    Future<Uint8List?> Function(CineplayThumbnailRequest request);
 
 /// Thumbnail generation used by both [Cineplay] and host apps.
-abstract final class FVideoThumbnail {
+abstract final class CineplayThumbnail {
   /// Replaces the built-in platform thumbnailer used by [generateRequest].
   ///
   /// Playback backend adapters install a decoder here for platforms without a
   /// suitable native thumbnailer. A widget-level thumbnail provider still takes
   /// precedence because it never reaches [generateRequest].
-  static FVideoThumbnailProvider? platformProvider;
+  static CineplayThumbnailProvider? platformProvider;
 
   /// Called only if the built-in thumbnailer cannot extract a frame.
-  static FVideoThumbnailProvider? fallbackProvider;
+  static CineplayThumbnailProvider? fallbackProvider;
 
   static Future<Uint8List?> generate({
     required String source,
@@ -48,10 +48,10 @@ abstract final class FVideoThumbnail {
     final uri = Uri.tryParse(source);
     final windowsPath = RegExp(r'^[A-Za-z]:[\\/]').hasMatch(source);
     final videoSource = !windowsPath && uri != null && uri.hasScheme
-        ? FVideoSource.uri(uri)
-        : FVideoSource.file(source);
+        ? CineplaySource.uri(uri)
+        : CineplaySource.file(source);
     return generateRequest(
-      FVideoThumbnailRequest(
+      CineplayThumbnailRequest(
         source: videoSource,
         position: position,
         maxWidth: maxWidth,
@@ -60,7 +60,7 @@ abstract final class FVideoThumbnail {
     );
   }
 
-  static Future<Uint8List?> generateRequest(FVideoThumbnailRequest request) {
+  static Future<Uint8List?> generateRequest(CineplayThumbnailRequest request) {
     if (request.position.isNegative) {
       throw ArgumentError.value(
         request.position,
@@ -88,7 +88,7 @@ abstract final class FVideoThumbnail {
   }
 
   static Future<Uint8List?> _generateWithFallback(
-    FVideoThumbnailRequest request,
+    CineplayThumbnailRequest request,
   ) async {
     final result = await backend.generateThumbnail(
       source: request.source,
@@ -106,8 +106,8 @@ abstract final class FVideoThumbnail {
 /// Quantizes requested positions into [bucketDuration] intervals so scrubbing
 /// back and forth across a timeline reuses decoded frames instead of repeatedly
 /// invoking native decoders or HTTP range requests.
-class FVideoThumbnailCache {
-  FVideoThumbnailCache({
+class CineplayThumbnailCache {
+  CineplayThumbnailCache({
     this.maxEntries = 48,
     this.bucketDuration = const Duration(milliseconds: 1000),
   }) : assert(maxEntries > 0),
@@ -131,8 +131,8 @@ class FVideoThumbnailCache {
   }
 
   Future<Uint8List?> resolve(
-    FVideoThumbnailRequest request, {
-    FVideoThumbnailProvider? provider,
+    CineplayThumbnailRequest request, {
+    CineplayThumbnailProvider? provider,
   }) {
     final quantized = quantizePosition(request.position);
     final key =
@@ -145,13 +145,13 @@ class FVideoThumbnailCache {
     final existing = _inFlight[key];
     if (existing != null) return existing;
 
-    final quantizedRequest = FVideoThumbnailRequest(
+    final quantizedRequest = CineplayThumbnailRequest(
       source: request.source,
       position: quantized,
       maxWidth: request.maxWidth,
       quality: request.quality,
     );
-    final loader = provider ?? FVideoThumbnail.generateRequest;
+    final loader = provider ?? CineplayThumbnail.generateRequest;
     late final Future<Uint8List?> future;
     future = Future<Uint8List?>.sync(() => loader(quantizedRequest))
         .then((bytes) {
@@ -178,3 +178,15 @@ class FVideoThumbnailCache {
     _inFlight.clear();
   }
 }
+
+/// Compatibility name for [CineplayThumbnailRequest].
+typedef FVideoThumbnailRequest = CineplayThumbnailRequest;
+
+/// Compatibility name for [CineplayThumbnailProvider].
+typedef FVideoThumbnailProvider = CineplayThumbnailProvider;
+
+/// Compatibility name for [CineplayThumbnail].
+typedef FVideoThumbnail = CineplayThumbnail;
+
+/// Compatibility name for [CineplayThumbnailCache].
+typedef FVideoThumbnailCache = CineplayThumbnailCache;

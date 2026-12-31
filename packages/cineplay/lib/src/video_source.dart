@@ -3,58 +3,58 @@ import 'package:cineplay/video_player.dart';
 
 import 'video_controller_factory.dart';
 
-enum FVideoSourceKind { network, file, asset }
+enum CineplaySourceKind { network, file, asset }
 
 /// A platform-neutral description of media consumed by [Cineplay].
 ///
 /// A file source can be described on every platform, but its built-in
 /// controller factory is unavailable on the web. Web applications should use
 /// a network/asset source or inject a controller/controller builder.
-class FVideoSource {
-  const FVideoSource.network(
+class CineplaySource {
+  const CineplaySource.network(
     this.location, {
     this.httpHeaders = const {},
     this.closedCaptionFile,
     this.videoPlayerOptions,
-  }) : kind = FVideoSourceKind.network,
+  }) : kind = CineplaySourceKind.network,
        package = null;
 
-  const FVideoSource.file(
+  const CineplaySource.file(
     this.location, {
     this.httpHeaders = const {},
     this.closedCaptionFile,
     this.videoPlayerOptions,
-  }) : kind = FVideoSourceKind.file,
+  }) : kind = CineplaySourceKind.file,
        package = null;
 
-  const FVideoSource.asset(
+  const CineplaySource.asset(
     this.location, {
     this.package,
     this.closedCaptionFile,
     this.videoPlayerOptions,
-  }) : kind = FVideoSourceKind.asset,
+  }) : kind = CineplaySourceKind.asset,
        httpHeaders = const {};
 
-  factory FVideoSource.uri(
+  factory CineplaySource.uri(
     Uri uri, {
     Map<String, String> httpHeaders = const {},
     Future<ClosedCaptionFile>? closedCaptionFile,
     VideoPlayerOptions? videoPlayerOptions,
   }) => uri.scheme == 'file'
-      ? FVideoSource.file(
+      ? CineplaySource.file(
           uri.toFilePath(),
           httpHeaders: httpHeaders,
           closedCaptionFile: closedCaptionFile,
           videoPlayerOptions: videoPlayerOptions,
         )
-      : FVideoSource.network(
+      : CineplaySource.network(
           uri.toString(),
           httpHeaders: httpHeaders,
           closedCaptionFile: closedCaptionFile,
           videoPlayerOptions: videoPlayerOptions,
         );
 
-  final FVideoSourceKind kind;
+  final CineplaySourceKind kind;
   final String location;
   final String? package;
 
@@ -67,8 +67,8 @@ class FVideoSource {
   final VideoPlayerOptions? videoPlayerOptions;
 
   String? get thumbnailLocation => switch (kind) {
-    FVideoSourceKind.network || FVideoSourceKind.file => location,
-    FVideoSourceKind.asset => null,
+    CineplaySourceKind.network || CineplaySourceKind.file => location,
+    CineplaySourceKind.asset => null,
   };
 
   /// Creates the official video_player controller for this source.
@@ -84,19 +84,19 @@ class FVideoSource {
         VideoPlayerOptions(mixWithOthers: true);
     final headers = Map<String, String>.unmodifiable(httpHeaders);
     return switch (kind) {
-      FVideoSourceKind.network => VideoPlayerController.networkUrl(
+      CineplaySourceKind.network => VideoPlayerController.networkUrl(
         Uri.parse(location),
         httpHeaders: headers,
         closedCaptionFile: closedCaptionFile,
         videoPlayerOptions: options,
       ),
-      FVideoSourceKind.file => createFileVideoController(
+      CineplaySourceKind.file => createFileVideoController(
         path: location,
         httpHeaders: headers,
         closedCaptionFile: closedCaptionFile,
         videoPlayerOptions: options,
       ),
-      FVideoSourceKind.asset => VideoPlayerController.asset(
+      CineplaySourceKind.asset => VideoPlayerController.asset(
         location,
         package: package,
         closedCaptionFile: closedCaptionFile,
@@ -108,7 +108,7 @@ class FVideoSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FVideoSource &&
+      other is CineplaySource &&
           kind == other.kind &&
           location == other.location &&
           package == other.package &&
@@ -128,3 +128,9 @@ class FVideoSource {
     identityHashCode(videoPlayerOptions),
   );
 }
+
+/// Compatibility name for [CineplaySourceKind].
+typedef FVideoSourceKind = CineplaySourceKind;
+
+/// Compatibility name for [CineplaySource].
+typedef FVideoSource = CineplaySource;

@@ -1,46 +1,48 @@
 # Cineplay · Flutter video player
 
-Cineplay gives Flutter apps customizable playback controls, video chapters,
-scrub previews, captions and keyboard shortcuts. It runs on Android, iOS,
-macOS, Windows, Linux and the web, including WebAssembly (Wasm).
+Cineplay is a Flutter video player for Android, iOS, macOS, Windows, Linux
+and the web. It adds captions, chapters, seek previews, keyboard shortcuts
+and customizable controls to Flutter’s `video_player` on native platforms.
+On the web it controls an HTML video element directly, including in WebAssembly builds.
 
-Cineplay is a spin-off from [Mithka’s video player](https://github.com/iebb/mithka).
-The widgets use `flutter/widgets.dart` and draw their own icons. You can use
-them without Material, Cupertino or any Telegram dependencies.
+Use it for a course player with timestamped lessons, a gallery that opens
+clips in a separate desktop window, or an inline player with your own controls.
+Native picture-in-picture is available through [cineplay_pip](https://pub.dev/packages/cineplay_pip).
 
 [Example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example) · [API reference](https://pub.dev/documentation/cineplay/latest/) · [Picture-in-picture](https://pub.dev/packages/cineplay_pip)
 
 ## Quick start
 
-Use `Cineplay(...)` for new players. Existing `FVideoPlayer(...)` calls keep working through a type alias. Both names accept the same arguments.
-
 Run `flutter pub add cineplay` with Flutter 3.44+ and Dart 3.12.2+.
-On Windows and Linux, add the backend listed in [Platform setup](#platform-setup).
+Windows and Linux also need a [playback backend](#platform-setup).
 
-Place `ClipPlayer` in your widget tree. Tap play or press **Space** to start
-Flutter’s sample video. Set `autofocus` to `false` if another widget should
-receive keyboard input first.
+Paste this into `lib/main.dart` and run `flutter run -d chrome`. Tap play or
+press **Space** to start. Press **M** to mute or **5** to jump halfway through.
 
 ```dart
 import 'package:cineplay/cineplay.dart';
 import 'package:flutter/widgets.dart';
 
-class ClipPlayer extends StatelessWidget {
-  const ClipPlayer({super.key});
+void main() =>
+    runApp(WidgetsApp(color: Color(0xFF101114), builder: buildPlayer));
 
-  @override
-  Widget build(BuildContext context) => const AspectRatio(
+Widget buildPlayer(BuildContext context, Widget? child) => const Center(
+  child: AspectRatio(
     aspectRatio: 16 / 9,
     child: Cineplay(
-      source: FVideoSource.network(
+      source: CineplaySource.network(
         'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
       ),
       autoplay: false,
       autofocus: true,
     ),
-  );
-}
+  ),
+);
 ```
+
+Use `CineplaySource.asset` for a bundled video or `CineplaySource.file` for a
+local file on native platforms. Cineplay disposes controllers it creates.
+When you supply a controller, your app owns it.
 
 ## Platform setup
 
@@ -79,7 +81,7 @@ solely for Cineplay. See [Scrub previews](#scrub-previews) for platform limits.
 
 ## Controller imports
 
-When you pass an `FVideoSource`, Cineplay creates and disposes the controller.
+When you pass a `CineplaySource`, Cineplay creates and disposes the controller.
 If you pass a controller, your app is responsible for disposing it.
 For controllers and playback options shared between native and web builds,
 use this import in place of `package:video_player/video_player.dart`.
@@ -97,14 +99,14 @@ speed, volume and timed captions. It does not accept a Flutter
 
 ## Video sources
 
-Use `FVideoSource.network` for URLs and `FVideoSource.asset` for videos listed
+Use `CineplaySource.network` for URLs and `CineplaySource.asset` for videos listed
 in your Flutter assets. Native apps can also open files with
-`FVideoSource.file`. If you already have a `Uri`, use `FVideoSource.uri` to
+`CineplaySource.file`. If you already have a `Uri`, use `CineplaySource.uri` to
 select a file or network source.
 
 ```dart
-const intro = FVideoSource.asset('assets/intro.mp4');
-const download = FVideoSource.file('/path/to/video.mp4');
+const intro = CineplaySource.asset('assets/intro.mp4');
+const download = CineplaySource.file('/path/to/video.mp4');
 ```
 
 For network requests that require custom `httpHeaders`, check your playback
@@ -137,7 +139,7 @@ Turn timestamps in a message or video description into sorted chapter markers.
 Pass the result to the player’s `chapters` parameter.
 
 ```dart
-final chapters = FVideoChapter.parseFromText(
+final chapters = CineplayChapter.parseFromText(
   '''
   0:00 Opening
   02:15 - Architecture
@@ -158,11 +160,11 @@ videos without custom headers. Windows can preview the start of a local file.
 Use `thumbnailProvider` for other positions on Windows, for web and Linux,
 or for assets and authenticated requests.
 
-Keep an `FVideoThumbnailCache` in your player’s state. This example reuses
+Keep a `CineplayThumbnailCache` in your player’s state. This example reuses
 one preview per second and keeps up to 48 images in memory.
 
 ```dart
-final cache = FVideoThumbnailCache(
+final cache = CineplayThumbnailCache(
   maxEntries: 48,
   bucketDuration: const Duration(seconds: 1),
 );
@@ -183,7 +185,7 @@ individual `Cineplay` to override the theme.
 CineplayTheme(
   data: const CineplayThemeData(
     accentColor: Color(0xFF61D6C8),
-    chrome: FVideoChromeStyle(hoverColor: Color(0x1FFFFFFF)),
+    chrome: CineplayChromeStyle(hoverColor: Color(0x1FFFFFFF)),
     surfaceColor: Color(0xF2151920),
     surfaceRadius: 16,
     itemRadius: 10,
@@ -255,7 +257,7 @@ Cineplay(
 
 ## Independent desktop windows
 
-Call `FVideoDesktopWindows.initialize(arguments)` after
+Call `CineplayDesktopWindows.initialize(arguments)` after
 `WidgetsFlutterBinding.ensureInitialized()` and before `runApp`. When it
 returns child window arguments, launch the player for that video. The
 [example entry point](https://github.com/iebb/cineplay/blob/master/packages/cineplay/example/lib/main.dart)
@@ -264,9 +266,9 @@ shows how to handle both windows.
 On macOS, Windows and Linux, open a separate player from the main window.
 
 ```dart
-if (fVideoSupportsDesktopVideoWindows) {
-  await FVideoDesktopWindows.instance.open(
-    FVideoDesktopWindowArguments(
+if (cineplaySupportsDesktopVideoWindows) {
+  await CineplayDesktopWindows.instance.open(
+    CineplayDesktopWindowArguments(
       uri: Uri.parse('https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4'),
       title: 'Movie',
       width: 1280,
@@ -280,9 +282,53 @@ if (fVideoSupportsDesktopVideoWindows) {
 In the child window, you can enter fullscreen or toggle always-on-top mode.
 
 ```dart
-await FVideoDesktopWindows.setCurrentWindowFullscreen(true);
-await FVideoDesktopWindows.toggleCurrentWindowAlwaysOnTop();
+await CineplayDesktopWindows.setCurrentWindowFullscreen(true);
+await CineplayDesktopWindows.toggleCurrentWindowAlwaysOnTop();
 ```
+
+## Frequently asked questions
+
+### How do I keep controls visible while a menu is open?
+
+Set `controlsAutoHideDuration` to `Duration.zero` while the menu is open.
+Restore a positive duration when it closes. The default is five seconds of
+inactivity during playback. Pausing, scrubbing, holding a pointer or focusing
+a control suspends automatic hiding. Viewers can still hide controls manually.
+
+### Can I keep my existing video_player controller?
+
+Yes on native platforms. Pass your controller and its matching source to
+`Cineplay`. For code shared with the web, import
+`package:cineplay/video_player.dart` to select the browser controller on web.
+
+### Which video formats work?
+
+Playback depends on the platform decoder and the codecs inside the file.
+An MP4 extension alone does not guarantee playback. For local files on native
+platforms, [cineplay_codecs](https://pub.dev/packages/cineplay_codecs) offers
+optional software decoding. Browsers use their own decoders.
+
+### Can I use Cineplay with only the Flutter SDK?
+
+Web-only projects can [export a Flutter SDK-only package](https://github.com/iebb/cineplay/blob/master/docs/web.md).
+The standard package depends on `video_player` for native controllers and
+`multi_window_manager` for desktop windows.
+
+### How do I upgrade from 1.0?
+
+Old names remain Dart aliases. You can migrate one call site at a time.
+
+| Existing name | Preferred name |
+| --- | --- |
+| `FVideoPlayer` | `Cineplay` |
+| `FVideoSource` | `CineplaySource` |
+| `FVideoChapter` | `CineplayChapter` |
+| `FVideoPlayerLabels` | `CineplayLabels` |
+| `FVideoChromeScope` | `CineplayChromeScope` |
+| `FVideoPictureInPicture` | `CineplayPictureInPicture` (in `cineplay_pip`) |
+
+Cineplay began as the video player in [Mithka](https://github.com/iebb/mithka)
+and runs independently in Flutter apps.
 
 ## License
 

@@ -105,6 +105,8 @@ jobs:
         timeout-minutes: 5
         working-directory: ${{ env.CORE }}
         run: flutter test -r expanded --concurrency=1 --platform chrome --wasm test/video_source_test.dart test/video_player_core_test.dart
+      - name: Compile SDK-only web quick start without native plugins
+        run: bash tool/check_web.sh
       - name: Build WebAssembly and JavaScript example
         working-directory: ${{ env.EXAMPLE }}
         run: flutter build web --release --wasm

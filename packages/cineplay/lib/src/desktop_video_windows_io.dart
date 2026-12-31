@@ -10,13 +10,13 @@ import 'desktop_video_window_arguments.dart';
 import 'desktop_video_window_layout.dart';
 import 'desktop_video_windows_platform.dart';
 
-FVideoDesktopWindowsPlatform createDesktopWindowsPlatform() =>
+CineplayDesktopWindowsPlatform createDesktopWindowsPlatform() =>
     _IoDesktopVideoWindows();
 
 class _IoDesktopVideoWindows
     with WindowListener
-    implements FVideoDesktopWindowsPlatform {
-  final Map<int, FVideoDesktopWindowClosed> _closeCallbacks = {};
+    implements CineplayDesktopWindowsPlatform {
+  final Map<int, CineplayDesktopWindowClosed> _closeCallbacks = {};
   final Map<int, MultiWindowManager> _controllers = {};
   final Set<int> _activeWindowIds = {};
   final ValueNotifier<bool> _currentWindowFullscreen = ValueNotifier(false);
@@ -37,7 +37,7 @@ class _IoDesktopVideoWindows
   bool get isCurrentWindow => (_currentWindowId ?? 0) > 0;
 
   @override
-  FVideoDesktopWindowErrorHandler? onError;
+  CineplayDesktopWindowErrorHandler? onError;
 
   @override
   Set<int> get activeWindowIds => Set<int>.unmodifiable(_activeWindowIds);
@@ -54,7 +54,7 @@ class _IoDesktopVideoWindows
       _currentWindowCloseRevision;
 
   @override
-  Future<FVideoDesktopWindowArguments?> initialize(
+  Future<CineplayDesktopWindowArguments?> initialize(
     List<String> arguments, {
     required String windowType,
   }) async {
@@ -68,7 +68,7 @@ class _IoDesktopVideoWindows
       return null;
     }
     if (windowId <= 0 || arguments.length < 2) return null;
-    return FVideoDesktopWindowArguments.tryParse(
+    return CineplayDesktopWindowArguments.tryParse(
       arguments[1],
       windowType: windowType,
     );
@@ -76,8 +76,8 @@ class _IoDesktopVideoWindows
 
   @override
   Future<int?> open(
-    FVideoDesktopWindowArguments arguments, {
-    FVideoDesktopWindowClosed? onClosed,
+    CineplayDesktopWindowArguments arguments, {
+    CineplayDesktopWindowClosed? onClosed,
     required Duration timeout,
   }) async {
     if (!isSupported) {
@@ -146,7 +146,7 @@ class _IoDesktopVideoWindows
                   ),
                   minimumSize: desktopVideoMinimumWindowSize,
                   center: true,
-                  title: FVideoDesktopWindowArguments.normalizeTitle(
+                  title: CineplayDesktopWindowArguments.normalizeTitle(
                     arguments.title,
                   ),
                 ),
@@ -203,7 +203,9 @@ class _IoDesktopVideoWindows
       await window.setSize(
         preferredDesktopVideoWindowSize(videoWidth, videoHeight),
       );
-      await window.setTitle(FVideoDesktopWindowArguments.normalizeTitle(title));
+      await window.setTitle(
+        CineplayDesktopWindowArguments.normalizeTitle(title),
+      );
       await window.center();
     } on Object catch (error, stackTrace) {
       _report('configureCurrentWindow', error, stackTrace);
@@ -533,7 +535,7 @@ class _IoDesktopVideoWindows
     await _runCloseCallback(callback);
   }
 
-  Future<void> _runCloseCallback(FVideoDesktopWindowClosed? callback) async {
+  Future<void> _runCloseCallback(CineplayDesktopWindowClosed? callback) async {
     if (callback == null) return;
     try {
       await callback();
@@ -543,7 +545,7 @@ class _IoDesktopVideoWindows
   }
 
   void _report(String operation, Object cause, StackTrace stackTrace) {
-    final error = FVideoDesktopWindowException(operation, cause);
+    final error = CineplayDesktopWindowException(operation, cause);
     final handler = onError;
     if (handler != null) {
       try {

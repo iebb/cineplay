@@ -1,3 +1,9 @@
+## 1.1.0
+
+- Use `CineplaySource`, `CineplayChapter`, `CineplayChromeScope` and the other Cineplay types in new code. Existing `FVideo*` names remain aliases.
+- Controls now wait five seconds by default. Leaving the player no longer shortens the timeout, and holding a pointer suspends it. Set `controlsAutoHideDuration` to `Duration.zero` while a menu is open.
+- Ignore late seek completions after closing a player or changing controllers.
+
 ## 1.0.0
 
 - Use `Cineplay(...)` to create a player. `FVideoPlayer` remains an alias for the same widget, including its const constructor and state.

@@ -7,12 +7,13 @@ import 'video_source.dart';
 const _thumbnailChannel = MethodChannel('cineplay/thumbnail');
 
 Future<Uint8List?> generateThumbnail({
-  required FVideoSource source,
+  required CineplaySource source,
   required Duration position,
   required int maxWidth,
   required int quality,
 }) async {
-  if (source.kind == FVideoSourceKind.asset || source.httpHeaders.isNotEmpty) {
+  if (source.kind == CineplaySourceKind.asset ||
+      source.httpHeaders.isNotEmpty) {
     return Future<Uint8List?>.value();
   }
 
@@ -23,7 +24,7 @@ Future<Uint8List?> generateThumbnail({
     return null;
   }
 
-  final network = source.kind == FVideoSourceKind.network;
+  final network = source.kind == CineplaySourceKind.network;
   if (network && Platform.isWindows) return null;
   if (Platform.isWindows && position > Duration.zero) return null;
 

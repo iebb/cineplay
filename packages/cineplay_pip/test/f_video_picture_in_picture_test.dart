@@ -8,7 +8,7 @@ import 'package:cineplay_pip/cineplay_pip.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(FVideoPictureInPicture.debugClearSessions);
+  setUp(CineplayPictureInPicture.debugClearSessions);
   tearDown(FVideoPictureInPicture.debugClearSessions);
 
   test('native PiP starts by URI on a single platform channel', () async {
@@ -28,7 +28,7 @@ void main() {
     final uri = Uri.parse('file:///sample.mp4');
     expect(await FVideoPictureInPicture.isSupported(), isTrue);
     expect(
-      await FVideoPictureInPicture.start(
+      await CineplayPictureInPicture.start(
         id: 'uri-session',
         uri: uri,
         position: const Duration(seconds: 4),

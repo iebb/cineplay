@@ -4,6 +4,25 @@ import 'package:cineplay/cineplay.dart';
 import 'package:cineplay/video_player.dart';
 
 void main() {
+  test('Cineplay and legacy APIs share constructors, enums and callbacks', () {
+    const FVideoSource legacy = CineplaySource.asset('intro.mp4');
+    const CineplaySource current = FVideoSource.asset('intro.mp4');
+    expect(identical(legacy, current), isTrue);
+    expect(legacy.kind, CineplaySourceKind.asset);
+    expect(current.kind, FVideoSourceKind.asset);
+    const FVideoPlayer player = Cineplay(source: legacy);
+    expect(player.source, same(current));
+    FVideoChromeBuilder legacyBuilder() =>
+        (context, scope) => player;
+    final builder = legacyBuilder();
+    final CineplayChromeBuilder currentBuilder = builder;
+    expect(currentBuilder, same(builder));
+    expect(
+      FVideoDesktopWindows.instance,
+      same(CineplayDesktopWindows.instance),
+    );
+  });
+
   group('FVideoSource', () {
     test('network and asset controllers preserve the source type', () {
       final network = const FVideoSource.network(

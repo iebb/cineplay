@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'video_source.dart';
 
 Future<Uint8List?> generateThumbnail({
-  required FVideoSource source,
+  required CineplaySource source,
   required Duration position,
   required int maxWidth,
   required int quality,

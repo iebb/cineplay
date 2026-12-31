@@ -3,10 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'desktop_video_window_arguments.dart';
 import 'desktop_video_windows_platform.dart';
 
-FVideoDesktopWindowsPlatform createDesktopWindowsPlatform() =>
+CineplayDesktopWindowsPlatform createDesktopWindowsPlatform() =>
     _UnsupportedDesktopVideoWindows();
 
-class _UnsupportedDesktopVideoWindows implements FVideoDesktopWindowsPlatform {
+class _UnsupportedDesktopVideoWindows
+    implements CineplayDesktopWindowsPlatform {
   final ValueNotifier<bool> _currentWindowFullscreen = ValueNotifier(false);
   final ValueNotifier<bool> _currentWindowAlwaysOnTop = ValueNotifier(false);
   final ValueNotifier<int> _currentWindowCloseRevision = ValueNotifier(0);
@@ -18,7 +19,7 @@ class _UnsupportedDesktopVideoWindows implements FVideoDesktopWindowsPlatform {
   bool get isCurrentWindow => false;
 
   @override
-  FVideoDesktopWindowErrorHandler? onError;
+  CineplayDesktopWindowErrorHandler? onError;
 
   @override
   Set<int> get activeWindowIds => const {};
@@ -35,15 +36,15 @@ class _UnsupportedDesktopVideoWindows implements FVideoDesktopWindowsPlatform {
       _currentWindowCloseRevision;
 
   @override
-  Future<FVideoDesktopWindowArguments?> initialize(
+  Future<CineplayDesktopWindowArguments?> initialize(
     List<String> arguments, {
     required String windowType,
   }) async => null;
 
   @override
   Future<int?> open(
-    FVideoDesktopWindowArguments arguments, {
-    FVideoDesktopWindowClosed? onClosed,
+    CineplayDesktopWindowArguments arguments, {
+    CineplayDesktopWindowClosed? onClosed,
     required Duration timeout,
   }) async {
     if (onClosed != null) {
@@ -52,7 +53,7 @@ class _UnsupportedDesktopVideoWindows implements FVideoDesktopWindowsPlatform {
       } on Object catch (error, stackTrace) {
         try {
           onError?.call(
-            FVideoDesktopWindowException('onClosed', error),
+            CineplayDesktopWindowException('onClosed', error),
             stackTrace,
           );
         } on Object {

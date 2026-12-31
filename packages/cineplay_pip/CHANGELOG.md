@@ -1,3 +1,8 @@
+## 1.1.0
+
+- Use `CineplayPictureInPicture`, `CineplayPictureInPictureSnapshot` and the matching action and callback types. All `FVideoPictureInPicture*` Dart names remain aliases.
+- Native registration, channels and session behavior are unchanged.
+
 ## 1.0.0
 
 - Stable release alongside Cineplay 1.0.0. The picture-in-picture API and session behavior are unchanged.

@@ -2,26 +2,26 @@ import 'package:flutter/foundation.dart';
 
 import 'desktop_video_window_arguments.dart';
 
-abstract interface class FVideoDesktopWindowsPlatform {
+abstract interface class CineplayDesktopWindowsPlatform {
   bool get isSupported;
   bool get isCurrentWindow;
 
-  FVideoDesktopWindowErrorHandler? get onError;
-  set onError(FVideoDesktopWindowErrorHandler? value);
+  CineplayDesktopWindowErrorHandler? get onError;
+  set onError(CineplayDesktopWindowErrorHandler? value);
 
   Set<int> get activeWindowIds;
   ValueListenable<bool> get currentWindowFullscreen;
   ValueListenable<bool> get currentWindowAlwaysOnTop;
   ValueListenable<int> get currentWindowCloseRevision;
 
-  Future<FVideoDesktopWindowArguments?> initialize(
+  Future<CineplayDesktopWindowArguments?> initialize(
     List<String> arguments, {
     required String windowType,
   });
 
   Future<int?> open(
-    FVideoDesktopWindowArguments arguments, {
-    FVideoDesktopWindowClosed? onClosed,
+    CineplayDesktopWindowArguments arguments, {
+    CineplayDesktopWindowClosed? onClosed,
     required Duration timeout,
   });
 
@@ -42,3 +42,6 @@ abstract interface class FVideoDesktopWindowsPlatform {
   Future<bool> setCurrentWindowAlwaysOnTop(bool alwaysOnTop);
   Future<void> toggleCurrentWindowAlwaysOnTop();
 }
+
+/// Compatibility name for [CineplayDesktopWindowsPlatform].
+typedef FVideoDesktopWindowsPlatform = CineplayDesktopWindowsPlatform;

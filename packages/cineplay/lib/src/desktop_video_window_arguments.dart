@@ -3,19 +3,19 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-const fVideoDesktopWindowType = 'cineplay.video';
+const cineplayDesktopWindowType = 'cineplay.video';
 const _windowProtocolVersion = 1;
 
 /// Serializable startup data passed to an independent video window.
 @immutable
-class FVideoDesktopWindowArguments {
-  const FVideoDesktopWindowArguments({
+class CineplayDesktopWindowArguments {
+  const CineplayDesktopWindowArguments({
     required this.uri,
     required this.title,
     required this.width,
     required this.height,
     required this.muted,
-    this.windowType = fVideoDesktopWindowType,
+    this.windowType = cineplayDesktopWindowType,
   });
 
   final Uri uri;
@@ -37,9 +37,9 @@ class FVideoDesktopWindowArguments {
     'muted': muted,
   });
 
-  static FVideoDesktopWindowArguments? tryParse(
+  static CineplayDesktopWindowArguments? tryParse(
     String source, {
-    String windowType = fVideoDesktopWindowType,
+    String windowType = cineplayDesktopWindowType,
   }) {
     if (source.trim().isEmpty) return null;
     try {
@@ -57,7 +57,7 @@ class FVideoDesktopWindowArguments {
       final uri = Uri.tryParse(uriSource.trim());
       if (uri == null || !uri.hasScheme) return null;
 
-      return FVideoDesktopWindowArguments(
+      return CineplayDesktopWindowArguments(
         uri: uri,
         title: normalizeTitle(value['title'] as String?),
         width: _decodeDimension(value['width']),
@@ -87,18 +87,33 @@ class FVideoDesktopWindowArguments {
   }
 }
 
-typedef FVideoDesktopWindowClosed = FutureOr<void> Function();
-typedef FVideoDesktopWindowErrorHandler =
-    void Function(FVideoDesktopWindowException error, StackTrace stackTrace);
+typedef CineplayDesktopWindowClosed = FutureOr<void> Function();
+typedef CineplayDesktopWindowErrorHandler =
+    void Function(CineplayDesktopWindowException error, StackTrace stackTrace);
 
 /// A non-fatal error raised by the native desktop-window integration.
 @immutable
-class FVideoDesktopWindowException implements Exception {
-  const FVideoDesktopWindowException(this.operation, this.cause);
+class CineplayDesktopWindowException implements Exception {
+  const CineplayDesktopWindowException(this.operation, this.cause);
 
   final String operation;
   final Object cause;
 
   @override
-  String toString() => 'FVideoDesktopWindowException($operation): $cause';
+  String toString() => 'CineplayDesktopWindowException($operation): $cause';
 }
+
+/// Compatibility name for [cineplayDesktopWindowType].
+const fVideoDesktopWindowType = cineplayDesktopWindowType;
+
+/// Compatibility name for [CineplayDesktopWindowArguments].
+typedef FVideoDesktopWindowArguments = CineplayDesktopWindowArguments;
+
+/// Compatibility name for [CineplayDesktopWindowClosed].
+typedef FVideoDesktopWindowClosed = CineplayDesktopWindowClosed;
+
+/// Compatibility name for [CineplayDesktopWindowErrorHandler].
+typedef FVideoDesktopWindowErrorHandler = CineplayDesktopWindowErrorHandler;
+
+/// Compatibility name for [CineplayDesktopWindowException].
+typedef FVideoDesktopWindowException = CineplayDesktopWindowException;

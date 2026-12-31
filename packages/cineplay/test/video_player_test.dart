@@ -913,6 +913,76 @@ void main() {
     await controller.dispose();
   });
 
+  testWidgets('leaving the player preserves the five-second idle timeout', (
+    tester,
+  ) async {
+    final controller = _FakeVideoPlayerController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _frame(
+        Cineplay(source: _source('pointer-exit'), controller: controller),
+        width: 500,
+        height: 300,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(400, 300));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await mouse.moveTo(const Offset(10, 10));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(_controlOpacity(tester), 1);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(_controlOpacity(tester), 0);
+    await mouse.removePointer();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'active touches and temporary menu locks suspend the idle timer',
+    (tester) async {
+      final controller = _FakeVideoPlayerController();
+      addTearDown(controller.dispose);
+      FVideoChromeScope? scope;
+      Widget player(Duration delay) => _frame(
+        Cineplay(
+          source: _source('pointer-hold'),
+          controller: controller,
+          controlsAutoHideDuration: delay,
+          interactionMode: FVideoInteractionMode.delegateToChrome,
+          chromeBuilder: (context, value) {
+            scope = value;
+            return const ColoredBox(color: Color(0xff000000));
+          },
+        ),
+      );
+      const delay = Duration(seconds: 2);
+      await tester.pumpWidget(player(delay));
+      await tester.pumpAndSettle();
+      final first = await tester.startGesture(const Offset(100, 100));
+      final second = await tester.startGesture(const Offset(150, 150));
+      await first.up();
+      await tester.pump(const Duration(seconds: 3));
+      expect(scope!.snapshot.controlsVisible, isTrue);
+      await second.cancel();
+      await tester.pump(const Duration(seconds: 1));
+      expect(scope!.snapshot.controlsVisible, isTrue);
+      await tester.pump(delay);
+      expect(scope!.snapshot.controlsVisible, isFalse);
+      scope!.actions.toggleControls();
+      await tester.pumpWidget(player(Duration.zero));
+      await tester.pump(const Duration(seconds: 3));
+      expect(scope!.snapshot.controlsVisible, isTrue);
+      await tester.pumpWidget(player(delay));
+      await tester.pump(delay);
+      expect(scope!.snapshot.controlsVisible, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('explicit custom chrome toggle hides focused playing controls', (
     tester,
   ) async {

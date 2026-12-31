@@ -3,10 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'desktop_video_window_arguments.dart';
 
 Widget buildDesktopWindowHost({
-  required FVideoDesktopWindowArguments initialArguments,
+  required CineplayDesktopWindowArguments initialArguments,
   required Widget Function(
     BuildContext context,
-    FVideoDesktopWindowArguments arguments,
+    CineplayDesktopWindowArguments arguments,
   )
   builder,
   WidgetBuilder? loadingBuilder,

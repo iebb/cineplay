@@ -15,54 +15,54 @@ import 'video_slider.dart';
 import 'video_source.dart';
 import 'video_thumbnail.dart';
 
-typedef FVideoControllerBuilder =
-    FutureOr<VideoPlayerController> Function(FVideoSource source);
+typedef CineplayControllerBuilder =
+    FutureOr<VideoPlayerController> Function(CineplaySource source);
 
-typedef FVideoPlayerLoadingBuilder = Widget Function(BuildContext context);
+typedef CineplayLoadingBuilder = Widget Function(BuildContext context);
 
-typedef FVideoPlayerErrorBuilder =
+typedef CineplayErrorBuilder =
     Widget Function(
       BuildContext context,
-      FVideoPlayerError error,
+      CineplayError error,
       VoidCallback? retry,
     );
 
-typedef FVideoSurfaceBuilder =
+typedef CineplaySurfaceBuilder =
     Widget Function(BuildContext context, VideoPlayerController controller);
 
-typedef FVideoScrubPreviewBuilder =
+typedef CineplayScrubPreviewBuilder =
     Widget Function(
       BuildContext context,
       Uint8List? imageBytes,
       Duration position,
     );
 
-typedef FVideoPlayerErrorCallback = void Function(FVideoPlayerError error);
+typedef CineplayErrorCallback = void Function(CineplayError error);
 
-typedef FVideoRetryCallback = FutureOr<void> Function();
+typedef CineplayRetryCallback = FutureOr<void> Function();
 
-typedef FVideoChromeBuilder =
-    Widget Function(BuildContext context, FVideoChromeScope scope);
+typedef CineplayChromeBuilder =
+    Widget Function(BuildContext context, CineplayChromeScope scope);
 
 /// Wraps the video surface while leaving the package chrome above it.
-typedef FVideoSurfaceInteractionBuilder =
+typedef CineplaySurfaceInteractionBuilder =
     Widget Function(
       BuildContext context,
-      FVideoChromeScope scope,
+      CineplayChromeScope scope,
       Widget child,
     );
 
 /// Builds a host overlay above the interactive surface and player chrome.
-typedef FVideoOverlayBuilder =
-    Widget Function(BuildContext context, FVideoChromeScope scope);
+typedef CineplayOverlayBuilder =
+    Widget Function(BuildContext context, CineplayChromeScope scope);
 
 /// Builds one finite action in the default chrome's bottom action row.
-typedef FVideoBottomTrailingBuilder =
-    Widget Function(BuildContext context, FVideoChromeScope scope);
+typedef CineplayBottomTrailingBuilder =
+    Widget Function(BuildContext context, CineplayChromeScope scope);
 
 /// Applies a requested normalized system/platform volume and returns the
 /// normalized volume that was actually applied.
-typedef FVideoVolumeDelegate =
+typedef CineplayVolumeDelegate =
     FutureOr<double> Function(double requestedVolume);
 
 /// Builds an action or inline menu at the safe-area-aware top-trailing edge of
@@ -71,15 +71,15 @@ typedef FVideoVolumeDelegate =
 /// The returned widget should have finite intrinsic dimensions and must not be
 /// a [Positioned] widget; the player owns its placement. It remains inside the
 /// default chrome's focus, semantics, visibility, and pointer lifecycle.
-typedef FVideoTopTrailingBuilder =
-    Widget Function(BuildContext context, FVideoChromeScope scope);
+typedef CineplayTopTrailingBuilder =
+    Widget Function(BuildContext context, CineplayChromeScope scope);
 
 /// Requests a host-owned picture-in-picture presentation change.
 ///
 /// The package deliberately does not select a platform PiP implementation.
 /// Hosts can bridge this callback to AVPictureInPictureController, Android
 /// picture-in-picture, a desktop mini-player, or another presentation service.
-typedef FVideoPictureInPictureChanged =
+typedef CineplayPictureInPictureChanged =
     FutureOr<void> Function(bool pictureInPicture);
 
 /// Visual configuration for the dependency-free default player chrome.
@@ -88,8 +88,8 @@ typedef FVideoPictureInPictureChanged =
 /// bright or rapidly changing video without Material, Cupertino, or icon-font
 /// dependencies.
 @immutable
-class FVideoChromeStyle {
-  const FVideoChromeStyle({
+class CineplayChromeStyle {
+  const CineplayChromeStyle({
     this.foregroundColor = const Color(0xFFFFFFFF),
     this.iconShadowColor = const Color(0xCC000000),
     this.iconShadowBlurRadius = 6,
@@ -196,7 +196,7 @@ class FVideoChromeStyle {
 
   @override
   bool operator ==(Object other) =>
-      other is FVideoChromeStyle &&
+      other is CineplayChromeStyle &&
       other.foregroundColor == foregroundColor &&
       other.iconShadowColor == iconShadowColor &&
       other.iconShadowBlurRadius == iconShadowBlurRadius &&
@@ -251,10 +251,10 @@ class FVideoChromeStyle {
   ]);
 }
 
-enum FVideoLifecycleBehavior { pauseAndResume, pause, delegateToController }
+enum CineplayLifecycleBehavior { pauseAndResume, pause, delegateToController }
 
 /// Selects whether the player or a custom chrome owns surface gestures.
-enum FVideoInteractionMode {
+enum CineplayInteractionMode {
   /// Enables the built-in tap, touch double-tap, and desktop double-click
   /// behavior.
   builtIn,
@@ -266,7 +266,7 @@ enum FVideoInteractionMode {
   delegateToChrome,
 }
 
-enum FVideoPlaybackState {
+enum CineplayPlaybackState {
   initializing,
   ready,
   playing,
@@ -280,7 +280,7 @@ enum FVideoPlaybackState {
 ///
 /// The facade never transfers ownership of the underlying video controller.
 /// Calls made after the player is disposed are safe no-ops.
-abstract interface class FVideoActions {
+abstract interface class CineplayActions {
   Future<void> togglePlayback();
 
   Future<void> seekTo(Duration position);
@@ -328,17 +328,17 @@ abstract interface class FVideoActions {
 
   Future<Uint8List?> captureFrame({int? width, int? height});
 
-  Future<void> seekToChapter(FVideoChapter chapter);
+  Future<void> seekToChapter(CineplayChapter chapter);
 
   Future<void> nextChapter();
 
   Future<void> previousChapter();
 }
 
-/// Immutable playback state supplied to [FVideoChromeBuilder].
+/// Immutable playback state supplied to [CineplayChromeBuilder].
 @immutable
-class FVideoChromeSnapshot {
-  const FVideoChromeSnapshot({
+class CineplayChromeSnapshot {
+  const CineplayChromeSnapshot({
     required this.value,
     required this.playbackState,
     required this.displayPosition,
@@ -357,7 +357,7 @@ class FVideoChromeSnapshot {
   });
 
   final VideoPlayerValue value;
-  final FVideoPlaybackState playbackState;
+  final CineplayPlaybackState playbackState;
   final Duration displayPosition;
   final bool controlsVisible;
   final bool isScrubbing;
@@ -366,7 +366,7 @@ class FVideoChromeSnapshot {
 
   /// The volume shown by the player chrome.
   ///
-  /// This may differ from [value].volume when a host [FVideoVolumeDelegate]
+  /// This may differ from [value].volume when a host [CineplayVolumeDelegate]
   /// owns platform or system volume.
   final double volume;
 
@@ -375,14 +375,14 @@ class FVideoChromeSnapshot {
   final bool isLooping;
   final int rotationQuarterTurns;
   final BoxFit fit;
-  final List<FVideoChapter> chapters;
-  final FVideoChapter? currentChapter;
+  final List<CineplayChapter> chapters;
+  final CineplayChapter? currentChapter;
 }
 
 /// Immutable dependencies supplied to custom player chrome.
 @immutable
-class FVideoChromeScope {
-  const FVideoChromeScope({
+class CineplayChromeScope {
+  const CineplayChromeScope({
     required this.snapshot,
     required this.actions,
     required this.labels,
@@ -390,9 +390,9 @@ class FVideoChromeScope {
     required this.next,
   });
 
-  final FVideoChromeSnapshot snapshot;
-  final FVideoActions actions;
-  final FVideoPlayerLabels labels;
+  final CineplayChromeSnapshot snapshot;
+  final CineplayActions actions;
+  final CineplayLabels labels;
 
   /// Requests the previous item, or is null when the host has no such action.
   final VoidCallback? previous;
@@ -401,8 +401,8 @@ class FVideoChromeScope {
   final VoidCallback? next;
 }
 
-class FVideoPlayerError implements Exception {
-  const FVideoPlayerError(this.message, {this.cause, this.stackTrace});
+class CineplayError implements Exception {
+  const CineplayError(this.message, {this.cause, this.stackTrace});
 
   final String message;
   final Object? cause;
@@ -412,8 +412,8 @@ class FVideoPlayerError implements Exception {
   String toString() => message;
 }
 
-class FVideoPlayerLabels {
-  const FVideoPlayerLabels({
+class CineplayLabels {
+  const CineplayLabels({
     this.play = 'Play',
     this.pause = 'Pause',
     this.previous = 'Previous video',
@@ -461,7 +461,7 @@ class FVideoPlayerLabels {
 /// Compatibility name for [Cineplay] in applications using the pre-1.0 API.
 typedef FVideoPlayer = Cineplay;
 
-/// Plays a [FVideoSource] with configurable controls, captions and gestures.
+/// Plays a [CineplaySource] with configurable controls, captions and gestures.
 class Cineplay extends StatefulWidget {
   const Cineplay({
     super.key,
@@ -487,14 +487,14 @@ class Cineplay extends StatefulWidget {
     this.onRetry,
     this.onFullscreenChanged,
     this.onPictureInPictureChanged,
-    this.labels = const FVideoPlayerLabels(),
+    this.labels = const CineplayLabels(),
     this.chromeStyle,
     this.accentColor,
     this.backgroundColor,
     this.controller,
     this.controllerBuilder,
-    this.lifecycleBehavior = FVideoLifecycleBehavior.pauseAndResume,
-    this.controlsAutoHideDuration = const Duration(seconds: 3),
+    this.lifecycleBehavior = CineplayLifecycleBehavior.pauseAndResume,
+    this.controlsAutoHideDuration = const Duration(seconds: 5),
     this.positionUpdateInterval = const Duration(milliseconds: 100),
     this.bufferingIndicatorDelay = const Duration(milliseconds: 250),
     this.seekInterval = const Duration(seconds: 10),
@@ -504,7 +504,7 @@ class Cineplay extends StatefulWidget {
     this.focusNode,
     this.enableKeyboardShortcuts = true,
     this.enableScrollVolume = false,
-    this.interactionMode = FVideoInteractionMode.builtIn,
+    this.interactionMode = CineplayInteractionMode.builtIn,
     this.fit = BoxFit.contain,
     this.alignment = Alignment.center,
     this.captionsEnabled = true,
@@ -556,7 +556,7 @@ class Cineplay extends StatefulWidget {
        assert(initialPlaybackSpeed == null || initialPlaybackSpeed > 0),
        assert(volumeStep > 0 && volumeStep <= 1);
 
-  final FVideoSource source;
+  final CineplaySource source;
   final int? width;
   final int? height;
   final bool autoplay;
@@ -576,9 +576,9 @@ class Cineplay extends StatefulWidget {
   /// Reports user, keyboard, pointer, gesture, or programmatic volume changes.
   /// Hosts can persist this normalized value when replacing playlist items.
   final ValueChanged<double>? onVolumeChanged;
-  final ValueChanged<FVideoPlaybackState>? onPlaybackStateChanged;
-  final FVideoPlayerErrorCallback? onError;
-  final FVideoRetryCallback? onRetry;
+  final ValueChanged<CineplayPlaybackState>? onPlaybackStateChanged;
+  final CineplayErrorCallback? onError;
+  final CineplayRetryCallback? onRetry;
   final ValueChanged<bool>? onFullscreenChanged;
 
   /// Requests a host-owned picture-in-picture presentation change.
@@ -586,14 +586,14 @@ class Cineplay extends StatefulWidget {
   /// The callback may be asynchronous. Rebuild with [isPictureInPicture]
   /// after the platform transition succeeds; failed requests can throw and
   /// are reported through [onError] as non-fatal command errors.
-  final FVideoPictureInPictureChanged? onPictureInPictureChanged;
-  final FVideoPlayerLabels labels;
+  final CineplayPictureInPictureChanged? onPictureInPictureChanged;
+  final CineplayLabels labels;
 
   /// Visual configuration for the package's default ready chrome.
   ///
   /// This has no effect when [chromeBuilder] replaces that chrome. `null`
   /// uses [CineplayThemeData.chrome] from the nearest [CineplayTheme].
-  final FVideoChromeStyle? chromeStyle;
+  final CineplayChromeStyle? chromeStyle;
 
   /// Timeline progress color. `null` uses [CineplayThemeData.accentColor].
   final Color? accentColor;
@@ -613,14 +613,19 @@ class Cineplay extends StatefulWidget {
   /// controller with `allowBackgroundPlayback: true` so this widget is the only
   /// lifecycle observer. Changing [lifecycleBehavior] recreates a builder-owned
   /// controller.
-  final FVideoControllerBuilder? controllerBuilder;
+  final CineplayControllerBuilder? controllerBuilder;
 
   /// Selects which layer owns foreground/background playback transitions.
   ///
   /// Changing this value recreates source- and builder-owned controllers. It
   /// cannot replace a caller-owned [controller], whose construction options
   /// remain the caller's responsibility.
-  final FVideoLifecycleBehavior lifecycleBehavior;
+  final CineplayLifecycleBehavior lifecycleBehavior;
+
+  /// Idle time before visible controls fade during playback (default 5 seconds).
+  ///
+  /// Use [Duration.zero] to suspend automatic hiding, for example while a
+  /// menu is open. Restoring a positive duration starts a fresh countdown.
   final Duration controlsAutoHideDuration;
   final Duration positionUpdateInterval;
   final Duration bufferingIndicatorDelay;
@@ -631,30 +636,30 @@ class Cineplay extends StatefulWidget {
   final FocusNode? focusNode;
   final bool enableKeyboardShortcuts;
   final bool enableScrollVolume;
-  final FVideoInteractionMode interactionMode;
+  final CineplayInteractionMode interactionMode;
   final BoxFit fit;
   final AlignmentGeometry alignment;
   final bool captionsEnabled;
   final TextStyle captionStyle;
   final bool showScrubPreview;
-  final FVideoThumbnailProvider? thumbnailProvider;
-  final FVideoPlayerLoadingBuilder? loadingBuilder;
-  final FVideoPlayerErrorBuilder? errorBuilder;
-  final FVideoSurfaceBuilder? videoSurfaceBuilder;
-  final FVideoScrubPreviewBuilder? scrubPreviewBuilder;
-  final FVideoChromeBuilder? chromeBuilder;
+  final CineplayThumbnailProvider? thumbnailProvider;
+  final CineplayLoadingBuilder? loadingBuilder;
+  final CineplayErrorBuilder? errorBuilder;
+  final CineplaySurfaceBuilder? videoSurfaceBuilder;
+  final CineplayScrubPreviewBuilder? scrubPreviewBuilder;
+  final CineplayChromeBuilder? chromeBuilder;
 
   /// Wraps the ready playback surface behind host overlays and chrome.
   ///
   /// The package composes its built-in tap and double-tap recognizer outside
   /// the returned widget when [interactionMode] is
-  /// [FVideoInteractionMode.builtIn]. This lets a host add drag recognizers
+  /// [CineplayInteractionMode.builtIn]. This lets a host add drag recognizers
   /// without masking taps: a real drag wins the gesture arena, while a tap or
   /// double tap remains package-owned. Use
-  /// [FVideoInteractionMode.delegateToChrome] when this builder needs
+  /// [CineplayInteractionMode.delegateToChrome] when this builder needs
   /// exclusive ownership of all surface gestures. The builder is not invoked
   /// while [controlsEnabled] is false.
-  final FVideoSurfaceInteractionBuilder? surfaceInteractionBuilder;
+  final CineplaySurfaceInteractionBuilder? surfaceInteractionBuilder;
 
   /// Builds a host overlay above the playback surface and chrome.
   ///
@@ -662,7 +667,7 @@ class Cineplay extends StatefulWidget {
   /// completion prompt or PiP-owned status surface to remain visible. An
   /// interactive overlay deliberately blocks chrome and surface interactions
   /// below it; wrap passive content in [IgnorePointer] to preserve them.
-  final FVideoOverlayBuilder? overlayBuilder;
+  final CineplayOverlayBuilder? overlayBuilder;
 
   /// Adds one compact action to the default chrome's bottom-trailing row.
   ///
@@ -670,7 +675,7 @@ class Cineplay extends StatefulWidget {
   /// expose one accurately labelled action. It is omitted when the available
   /// row cannot fit it and ignored when [chromeBuilder] replaces the default
   /// chrome.
-  final FVideoBottomTrailingBuilder? bottomTrailingBuilder;
+  final CineplayBottomTrailingBuilder? bottomTrailingBuilder;
 
   /// Host-known buffered fraction used to augment backend-reported ranges.
   ///
@@ -684,9 +689,9 @@ class Cineplay extends StatefulWidget {
   /// The delegate receives a normalized requested value and must return the
   /// normalized value actually applied. While present, the player neither
   /// applies initial gain to the playback controller nor mirrors
-  /// `controller.value.volume`; [FVideoChromeSnapshot.volume] is authoritative
+  /// `controller.value.volume`; [CineplayChromeSnapshot.volume] is authoritative
   /// for chrome. Superseded asynchronous results are ignored.
-  final FVideoVolumeDelegate? volumeDelegate;
+  final CineplayVolumeDelegate? volumeDelegate;
 
   /// Host-confirmed normalized volume for [volumeDelegate].
   ///
@@ -706,7 +711,7 @@ class Cineplay extends StatefulWidget {
   /// Controls whether the top-left close button is rendered when [onClose] is set.
   ///
   /// When omitted, defaults to showing the close button except inside an
-  /// independent desktop window ([FVideoDesktopWindows.isCurrentWindow]), which
+  /// independent desktop window ([CineplayDesktopWindows.isCurrentWindow]), which
   /// already provides native window chrome. Keyboard Escape still invokes
   /// [onClose] regardless of this setting.
   final bool? showCloseButton;
@@ -714,20 +719,20 @@ class Cineplay extends StatefulWidget {
   /// Whether default chrome shows its Picture-in-Picture action.
   ///
   /// This does not disable [onPictureInPictureChanged], the keyboard shortcut,
-  /// or [FVideoActions.requestPictureInPicture], allowing a host-provided
+  /// or [CineplayActions.requestPictureInPicture], allowing a host-provided
   /// combined mode action to remain the only visible presentation control.
   final bool showPictureInPictureButton;
 
   /// Whether default chrome shows its fullscreen action.
   ///
   /// This does not disable fullscreen callbacks, the keyboard shortcut, or
-  /// [FVideoActions.requestFullscreen].
+  /// [CineplayActions.requestFullscreen].
   final bool showFullscreenButton;
 
   /// Adds an action or inline menu to the default chrome's top-trailing edge.
   ///
   /// This is ignored when [chromeBuilder] replaces the entire ready chrome.
-  final FVideoTopTrailingBuilder? topTrailingBuilder;
+  final CineplayTopTrailingBuilder? topTrailingBuilder;
   final bool isFullscreen;
 
   /// The host-confirmed picture-in-picture state.
@@ -737,7 +742,7 @@ class Cineplay extends StatefulWidget {
   final bool isPictureInPicture;
 
   /// Optional chapter/timestamp markers rendered along the timeline.
-  final List<FVideoChapter> chapters;
+  final List<CineplayChapter> chapters;
 
   /// Initial clockwise 90-degree rotation turns (`0..3`).
   final int rotationQuarterTurns;
@@ -746,10 +751,10 @@ class Cineplay extends StatefulWidget {
   final Duration frameStepDuration;
 
   /// Optional backend-exact frame-stepping delegate.
-  final FVideoFrameStepDelegate? frameStepDelegate;
+  final CineplayFrameStepDelegate? frameStepDelegate;
 
   /// Optional frame capture delegate returning encoded image bytes.
-  final FVideoSnapshotDelegate? snapshotDelegate;
+  final CineplaySnapshotDelegate? snapshotDelegate;
 
   final ValueChanged<bool>? onLoopingChanged;
   final ValueChanged<BoxFit>? onFitChanged;
@@ -788,8 +793,8 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   bool _looping = false;
   BoxFit _fit = BoxFit.contain;
   int _rotationQuarterTurns = 0;
-  FVideoPlayerError? _error;
-  FVideoPlaybackState? _playbackState;
+  CineplayError? _error;
+  CineplayPlaybackState? _playbackState;
   Duration? _scrubPosition;
   VideoPlayerController? _scrubController;
   Uint8List? _previewBytes;
@@ -808,12 +813,13 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   Future<void> _lifecyclePause = Future.value();
   AppLifecycleState _lifecycleState =
       WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+  final Set<int> _activePointers = <int>{};
   PointerDeviceKind? _lastPointerKind;
   Offset? _lastHoverPosition;
   DateTime? _lastHiddenAt;
   final Map<int, Uint8List> _previewCache = {};
   FocusNode? _internalFocusNode;
-  late final FVideoActions _actions;
+  late final CineplayActions _actions;
 
   FocusNode get _focusNode =>
       widget.focusNode ??
@@ -826,7 +832,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _actions = _FVideoActions(this);
+    _actions = _CineplayActions(this);
     _validateConfiguration();
     WidgetsBinding.instance.addObserver(this);
     final delegatedExternalVolume = widget.volumeDelegate == null
@@ -901,6 +907,9 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
       _hideTimer?.cancel();
       _controlsVisible = widget.controlsEnabled;
       if (widget.controlsEnabled) _scheduleHide();
+    } else if (oldWidget.controlsAutoHideDuration !=
+        widget.controlsAutoHideDuration) {
+      _scheduleHide();
     }
     if (oldWidget.looping != widget.looping) {
       _looping = widget.looping;
@@ -942,7 +951,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
       });
     }
     if (rebuild) {
-      _notifyPlaybackState(FVideoPlaybackState.initializing);
+      _notifyPlaybackState(CineplayPlaybackState.initializing);
     }
     if (owned && old != null) {
       try {
@@ -994,7 +1003,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     if (!mounted || generation != _controllerGeneration) return;
     if (controller.value.hasError) {
       _setFatalError(
-        FVideoPlayerError(
+        CineplayError(
           controller.value.errorDescription ?? widget.labels.failed,
         ),
         StackTrace.empty,
@@ -1036,7 +1045,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     if (widget.autoplay) {
       if (_lifecycleState == AppLifecycleState.resumed ||
           widget.lifecycleBehavior ==
-              FVideoLifecycleBehavior.delegateToController) {
+              CineplayLifecycleBehavior.delegateToController) {
         // Browser autoplay can be rejected without invalidating initialized
         // media. Keep the controls usable and report it as non-fatal.
         await _runCommand(controller.play);
@@ -1090,9 +1099,9 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
       generation == _controllerGeneration &&
       identical(controller, _controller);
 
-  VideoPlayerOptions? _ownedVideoPlayerOptions(FVideoSource source) {
+  VideoPlayerOptions? _ownedVideoPlayerOptions(CineplaySource source) {
     if (widget.lifecycleBehavior ==
-        FVideoLifecycleBehavior.delegateToController) {
+        CineplayLifecycleBehavior.delegateToController) {
       return source.videoPlayerOptions;
     }
     final options = source.videoPlayerOptions;
@@ -1245,7 +1254,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     final value = controller.value;
     if (value.hasError) {
       _setFatalError(
-        FVideoPlayerError(value.errorDescription ?? widget.labels.failed),
+        CineplayError(value.errorDescription ?? widget.labels.failed),
         StackTrace.empty,
       );
       return;
@@ -1330,24 +1339,24 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     }
   }
 
-  FVideoPlaybackState _stateFor(VideoPlayerValue value) {
+  CineplayPlaybackState _stateFor(VideoPlayerValue value) {
     if (_error != null || value.hasError) {
-      return FVideoPlaybackState.failed;
+      return CineplayPlaybackState.failed;
     }
     if (_initializing || !value.isInitialized) {
-      return FVideoPlaybackState.initializing;
+      return CineplayPlaybackState.initializing;
     }
     if (!_looping && (_ended || value.isCompleted && !value.isPlaying)) {
-      return FVideoPlaybackState.completed;
+      return CineplayPlaybackState.completed;
     }
-    if (value.isBuffering) return FVideoPlaybackState.buffering;
-    if (value.isPlaying) return FVideoPlaybackState.playing;
+    if (value.isBuffering) return CineplayPlaybackState.buffering;
+    if (value.isPlaying) return CineplayPlaybackState.playing;
     return value.position == Duration.zero
-        ? FVideoPlaybackState.ready
-        : FVideoPlaybackState.paused;
+        ? CineplayPlaybackState.ready
+        : CineplayPlaybackState.paused;
   }
 
-  void _notifyPlaybackState(FVideoPlaybackState state) {
+  void _notifyPlaybackState(CineplayPlaybackState state) {
     if (_playbackState == state) return;
     _playbackState = state;
     _invokeCallback(
@@ -1377,9 +1386,9 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
 
   void _setFatalError(Object error, StackTrace stackTrace) {
     if (!mounted || _error != null) return;
-    final playerError = error is FVideoPlayerError
+    final playerError = error is CineplayError
         ? error
-        : FVideoPlayerError(
+        : CineplayError(
             widget.labels.failed,
             cause: error,
             stackTrace: stackTrace,
@@ -1390,7 +1399,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
       _showBuffering = false;
       _controlsVisible = true;
     });
-    _notifyPlaybackState(FVideoPlaybackState.failed);
+    _notifyPlaybackState(CineplayPlaybackState.failed);
     _invokeCallback(
       () => widget.onError?.call(playerError),
       'while reporting a video playback error',
@@ -1406,7 +1415,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   }
 
   void _reportCommandError(Object error, StackTrace stackTrace) {
-    final playerError = FVideoPlayerError(
+    final playerError = CineplayError(
       error.toString(),
       cause: error,
       stackTrace: stackTrace,
@@ -1477,15 +1486,19 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   bool get _controlsMustRemainVisible =>
       _controller?.value.isPlaying != true ||
       _scrubActive ||
+      _activePointers.isNotEmpty ||
       _controlsHaveFocus ||
       _accessibleNavigation ||
       widget.controlsAutoHideDuration == Duration.zero;
 
-  void _scheduleHide({Duration? delay}) {
+  void _scheduleHide() {
     _hideTimer?.cancel();
-    if (!widget.controlsEnabled) return;
-    if (_controlsMustRemainVisible) return;
-    _hideTimer = Timer(delay ?? widget.controlsAutoHideDuration, () {
+    if (!widget.controlsEnabled ||
+        !_controlsVisible ||
+        _controlsMustRemainVisible) {
+      return;
+    }
+    _hideTimer = Timer(widget.controlsAutoHideDuration, () {
       if (mounted && !_controlsMustRemainVisible) {
         _lastHiddenAt = DateTime.now();
         setState(() => _controlsVisible = false);
@@ -1516,12 +1529,12 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
 
   void _handlePointerExit(PointerExitEvent event) {
     _lastHoverPosition = null;
-    if (!_controlsVisible || _controlsMustRemainVisible) return;
-    final quickDelay =
-        widget.controlsAutoHideDuration < const Duration(milliseconds: 600)
-        ? widget.controlsAutoHideDuration
-        : const Duration(milliseconds: 600);
-    _scheduleHide(delay: quickDelay);
+  }
+
+  void _releasePointer(PointerEvent event) {
+    if (_activePointers.remove(event.pointer) && _activePointers.isEmpty) {
+      _scheduleHide();
+    }
   }
 
   Future<void> _togglePlayback() async {
@@ -1573,7 +1586,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
         applied = await Future<double>.value(delegate(next));
         if (!applied.isFinite || applied < 0 || applied > 1) {
           throw StateError(
-            'FVideoVolumeDelegate returned $applied; expected a finite '
+            'CineplayVolumeDelegate returned $applied; expected a finite '
             'value between zero and one',
           );
         }
@@ -1854,8 +1867,8 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     }
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return null;
-    return (widget.thumbnailProvider ?? FVideoThumbnail.generateRequest)(
-      FVideoThumbnailRequest(
+    return (widget.thumbnailProvider ?? CineplayThumbnail.generateRequest)(
+      CineplayThumbnailRequest(
         source: widget.source,
         position: controller.value.position,
         maxWidth: width ?? 1280,
@@ -1864,7 +1877,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _seekToChapter(FVideoChapter chapter) =>
+  Future<void> _seekToChapter(CineplayChapter chapter) =>
       _seekTo(chapter.position);
 
   Future<void> _nextChapter() async {
@@ -1883,7 +1896,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     final controller = _controller;
     if (controller == null || widget.chapters.isEmpty) return;
     final current = controller.value.position;
-    FVideoChapter? target;
+    CineplayChapter? target;
     for (final chapter in widget.chapters) {
       if (chapter.position + const Duration(seconds: 2) < current) {
         target = chapter;
@@ -1938,7 +1951,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     if (shouldResume) {
       if (_lifecycleState == AppLifecycleState.resumed) {
         await _runCommand(controller.play);
-      } else if (widget.lifecycleBehavior != FVideoLifecycleBehavior.pause) {
+      } else if (widget.lifecycleBehavior != CineplayLifecycleBehavior.pause) {
         _resumeAfterLifecycle = true;
       }
     }
@@ -2011,12 +2024,14 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     Uint8List? bytes;
     var timedOut = false;
     try {
-      final request = FVideoThumbnailRequest(
+      final request = CineplayThumbnailRequest(
         source: widget.source,
         position: Duration(milliseconds: bucket),
       );
       bytes = await _waitForPreview(
-        (widget.thumbnailProvider ?? FVideoThumbnail.generateRequest)(request),
+        (widget.thumbnailProvider ?? CineplayThumbnail.generateRequest)(
+          request,
+        ),
         onTimeout: () => timedOut = true,
       );
     } catch (_) {
@@ -2139,16 +2154,17 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) {
       if (_scrubActive &&
           _resumeAfterScrub &&
-          widget.lifecycleBehavior == FVideoLifecycleBehavior.pauseAndResume) {
+          widget.lifecycleBehavior ==
+              CineplayLifecycleBehavior.pauseAndResume) {
         _resumeAfterLifecycle = true;
       }
       if (widget.lifecycleBehavior ==
-          FVideoLifecycleBehavior.delegateToController) {
+          CineplayLifecycleBehavior.delegateToController) {
         return;
       }
       if (controller.value.isPlaying) {
         if (widget.lifecycleBehavior ==
-            FVideoLifecycleBehavior.pauseAndResume) {
+            CineplayLifecycleBehavior.pauseAndResume) {
           _resumeAfterLifecycle = true;
         }
         _lifecyclePause = _runCommand(controller.pause);
@@ -2184,7 +2200,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     } catch (error, stackTrace) {
       if (mounted) {
         setState(() => _retrying = false);
-        final playerError = FVideoPlayerError(
+        final playerError = CineplayError(
           widget.labels.failed,
           cause: error,
           stackTrace: stackTrace,
@@ -2234,8 +2250,12 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
           child: Listener(
             onPointerDown: (event) {
               _lastPointerKind = event.kind;
+              _activePointers.add(event.pointer);
+              _hideTimer?.cancel();
               if (widget.controlsEnabled) _focusNode.requestFocus();
             },
+            onPointerUp: _releasePointer,
+            onPointerCancel: _releasePointer,
             onPointerSignal: (event) {
               if (widget.controlsEnabled &&
                   widget.enableScrollVolume &&
@@ -2300,7 +2320,8 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
                     ],
                   );
                   if (widget.controlsEnabled &&
-                      widget.interactionMode == FVideoInteractionMode.builtIn) {
+                      widget.interactionMode ==
+                          CineplayInteractionMode.builtIn) {
                     // Keep the built-in tap recognizer above the video
                     // surface. Android's SurfaceProducer can consume the
                     // pointer before a recognizer wrapped around the native
@@ -2334,7 +2355,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
                       interactiveSurface,
                     );
                     if (widget.interactionMode ==
-                        FVideoInteractionMode.builtIn) {
+                        CineplayInteractionMode.builtIn) {
                       // A host can inset the video into a larger background.
                       // Keep that surrounding space tappable too. The inner
                       // overlay still protects taps over native surfaces, and
@@ -2448,10 +2469,10 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     );
   }
 
-  FVideoChromeScope _chromeScope(VideoPlayerController controller) {
+  CineplayChromeScope _chromeScope(VideoPlayerController controller) {
     final displayPosition = _scrubPosition ?? controller.value.position;
-    return FVideoChromeScope(
-      snapshot: FVideoChromeSnapshot(
+    return CineplayChromeScope(
+      snapshot: CineplayChromeSnapshot(
         value: controller.value,
         playbackState: _stateFor(controller.value),
         displayPosition: displayPosition,
@@ -2466,7 +2487,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
         rotationQuarterTurns: _rotationQuarterTurns,
         fit: _fit,
         chapters: widget.chapters,
-        currentChapter: FVideoChapter.activeAt(
+        currentChapter: CineplayChapter.activeAt(
           widget.chapters,
           displayPosition,
         ),
@@ -2650,7 +2671,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
 
   Widget _controls(
     VideoPlayerController controller,
-    FVideoChromeScope scope,
+    CineplayChromeScope scope,
     bool wide,
     EdgeInsets safePadding,
     double availableHeight,
@@ -2683,7 +2704,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
     final chromeStyle = _chromeStyle;
     final showsCloseButton =
         widget.onClose != null &&
-        (widget.showCloseButton ?? !FVideoDesktopWindows.isCurrentWindow);
+        (widget.showCloseButton ?? !CineplayDesktopWindows.isCurrentWindow);
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Stack(
@@ -2744,7 +2765,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
                           clipBehavior: Clip.none,
                           children: [
                             Positioned.fill(
-                              child: FVideoSlider(
+                              child: CineplaySlider(
                                 value: fraction,
                                 bufferedValue: buffered,
                                 trackHeight: wide ? 4 : 3,
@@ -2846,7 +2867,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
 
   Widget _bottomControlsRow({
     required VideoPlayerValue value,
-    required FVideoChromeScope scope,
+    required CineplayChromeScope scope,
     required Duration position,
     required bool hasTimeline,
     required bool wide,
@@ -2931,7 +2952,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
           SizedBox(
             width: volumeTrackWidth,
             height: 44,
-            child: FVideoSlider(
+            child: CineplaySlider(
               value: _volume,
               trackHeight: 3,
               thumbRadius: 5,
@@ -3146,7 +3167,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (FVideoChapter.activeAt(
+                              if (CineplayChapter.activeAt(
                                     widget.chapters,
                                     position,
                                   )?.title
@@ -3187,7 +3208,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
 
   CineplayThemeData get _theme => CineplayTheme.of(context);
 
-  FVideoChromeStyle get _chromeStyle => widget.chromeStyle ?? _theme.chrome;
+  CineplayChromeStyle get _chromeStyle => widget.chromeStyle ?? _theme.chrome;
 
   Widget _controlButton({
     required CineplayGlyph glyph,
@@ -3221,8 +3242,8 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   }
 }
 
-final class _FVideoActions implements FVideoActions {
-  const _FVideoActions(this._state);
+final class _CineplayActions implements CineplayActions {
+  const _CineplayActions(this._state);
 
   final _CineplayState _state;
 
@@ -3328,7 +3349,7 @@ final class _FVideoActions implements FVideoActions {
       : Future<Uint8List?>.value();
 
   @override
-  Future<void> seekToChapter(FVideoChapter chapter) =>
+  Future<void> seekToChapter(CineplayChapter chapter) =>
       _active ? _state._seekToChapter(chapter) : Future.value();
 
   @override
@@ -3361,7 +3382,7 @@ class _PlayerControlButton extends StatelessWidget {
   final bool prominent;
   final bool busy;
   final bool? toggled;
-  final FVideoChromeStyle style;
+  final CineplayChromeStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -3413,7 +3434,7 @@ class _BareTextControlButton extends StatelessWidget {
   final String label;
   final String text;
   final VoidCallback onTap;
-  final FVideoChromeStyle style;
+  final CineplayChromeStyle style;
 
   @override
   Widget build(BuildContext context) => _FocusableTapRegion(
@@ -3656,3 +3677,72 @@ class _TextControlButton extends StatelessWidget {
     ),
   );
 }
+
+/// Compatibility name for [CineplayControllerBuilder].
+typedef FVideoControllerBuilder = CineplayControllerBuilder;
+
+/// Compatibility name for [CineplayLoadingBuilder].
+typedef FVideoPlayerLoadingBuilder = CineplayLoadingBuilder;
+
+/// Compatibility name for [CineplayErrorBuilder].
+typedef FVideoPlayerErrorBuilder = CineplayErrorBuilder;
+
+/// Compatibility name for [CineplaySurfaceBuilder].
+typedef FVideoSurfaceBuilder = CineplaySurfaceBuilder;
+
+/// Compatibility name for [CineplayScrubPreviewBuilder].
+typedef FVideoScrubPreviewBuilder = CineplayScrubPreviewBuilder;
+
+/// Compatibility name for [CineplayErrorCallback].
+typedef FVideoPlayerErrorCallback = CineplayErrorCallback;
+
+/// Compatibility name for [CineplayRetryCallback].
+typedef FVideoRetryCallback = CineplayRetryCallback;
+
+/// Compatibility name for [CineplayChromeBuilder].
+typedef FVideoChromeBuilder = CineplayChromeBuilder;
+
+/// Compatibility name for [CineplaySurfaceInteractionBuilder].
+typedef FVideoSurfaceInteractionBuilder = CineplaySurfaceInteractionBuilder;
+
+/// Compatibility name for [CineplayOverlayBuilder].
+typedef FVideoOverlayBuilder = CineplayOverlayBuilder;
+
+/// Compatibility name for [CineplayBottomTrailingBuilder].
+typedef FVideoBottomTrailingBuilder = CineplayBottomTrailingBuilder;
+
+/// Compatibility name for [CineplayVolumeDelegate].
+typedef FVideoVolumeDelegate = CineplayVolumeDelegate;
+
+/// Compatibility name for [CineplayTopTrailingBuilder].
+typedef FVideoTopTrailingBuilder = CineplayTopTrailingBuilder;
+
+/// Compatibility name for [CineplayPictureInPictureChanged].
+typedef FVideoPictureInPictureChanged = CineplayPictureInPictureChanged;
+
+/// Compatibility name for [CineplayChromeStyle].
+typedef FVideoChromeStyle = CineplayChromeStyle;
+
+/// Compatibility name for [CineplayLifecycleBehavior].
+typedef FVideoLifecycleBehavior = CineplayLifecycleBehavior;
+
+/// Compatibility name for [CineplayInteractionMode].
+typedef FVideoInteractionMode = CineplayInteractionMode;
+
+/// Compatibility name for [CineplayPlaybackState].
+typedef FVideoPlaybackState = CineplayPlaybackState;
+
+/// Compatibility name for [CineplayActions].
+typedef FVideoActions = CineplayActions;
+
+/// Compatibility name for [CineplayChromeSnapshot].
+typedef FVideoChromeSnapshot = CineplayChromeSnapshot;
+
+/// Compatibility name for [CineplayChromeScope].
+typedef FVideoChromeScope = CineplayChromeScope;
+
+/// Compatibility name for [CineplayError].
+typedef FVideoPlayerError = CineplayError;
+
+/// Compatibility name for [CineplayLabels].
+typedef FVideoPlayerLabels = CineplayLabels;

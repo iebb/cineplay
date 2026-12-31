@@ -5,12 +5,14 @@
 [![Flutter SDK used in CI](https://img.shields.io/badge/Flutter-3.44.2-02569B?logo=flutter)](.github/workflows/ci.yml)
 [![BSD 3-Clause](https://img.shields.io/github/license/iebb/cineplay)](LICENSE)
 
-Cineplay is a cross-platform Flutter video player with customizable controls,
-chapter markers, scrub previews and keyboard shortcuts. Play video inline,
-open a separate desktop window or add native picture-in-picture (PiP).
+Cineplay is a Flutter video player for Android, iOS, macOS, Windows, Linux
+and the web. It adds captions, chapters, seek previews, keyboard shortcuts
+and customizable controls to Flutter’s `video_player` on native platforms.
+On the web it controls an HTML video element directly, including in WebAssembly builds.
 
-Cineplay started as a spin-off from [Mithka’s video player](https://github.com/iebb/mithka).
-You can use it in any Flutter app without Mithka, Telegram or TDLib.
+Use it for a course player with timestamped lessons, a gallery that opens
+clips in a separate desktop window, or an inline player with your own controls.
+Native picture-in-picture is available through [cineplay_pip](https://pub.dev/packages/cineplay_pip).
 
 [Quick start](#quick-start) · [Platform setup](#platform-setup) · [API reference](https://pub.dev/documentation/cineplay/latest/) · [Example app](packages/cineplay/example)
 
@@ -18,36 +20,36 @@ You can use it in any Flutter app without Mithka, Telegram or TDLib.
 
 ## Quick start
 
-With Flutter 3.44 or later and Dart 3.12.2 or later, run `flutter pub add cineplay`.
-For Windows and Linux, also install the [desktop backend](#platform-setup).
+Run `flutter pub add cineplay` with Flutter 3.44+ and Dart 3.12.2+.
+Windows and Linux also need a [playback backend](#platform-setup).
 
-This widget plays [Flutter’s sample video](https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4).
-Tap play or press **Space** to start. Press **M** to mute or **5** to jump halfway through.
+Paste this into `lib/main.dart` and run `flutter run -d chrome`. Tap play or
+press **Space** to start. Press **M** to mute or **5** to jump halfway through.
 
 ```dart
 import 'package:cineplay/cineplay.dart';
 import 'package:flutter/widgets.dart';
 
-class ClipPlayer extends StatelessWidget {
-  const ClipPlayer({super.key});
+void main() =>
+    runApp(WidgetsApp(color: Color(0xFF101114), builder: buildPlayer));
 
-  @override
-  Widget build(BuildContext context) => const AspectRatio(
+Widget buildPlayer(BuildContext context, Widget? child) => const Center(
+  child: AspectRatio(
     aspectRatio: 16 / 9,
     child: Cineplay(
-      source: FVideoSource.network(
+      source: CineplaySource.network(
         'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
       ),
       autoplay: false,
       autofocus: true,
     ),
-  );
-}
+  ),
+);
 ```
 
-Use `FVideoSource.asset` for a bundled video or `FVideoSource.file` for a local
-file on native platforms. Cineplay manages the controller it creates. If you
-pass in your own controller, your app keeps it and disposes it.
+Use `CineplaySource.asset` for a bundled video or `CineplaySource.file` for a
+local file on native platforms. Cineplay disposes controllers it creates.
+When you supply a controller, your app owns it.
 
 ## Platform setup
 
@@ -86,5 +88,49 @@ flutter run -d chrome
 
 For a WebAssembly build, run `flutter run -d chrome --wasm`. For a phone or
 desktop, choose a target from `flutter devices`.
+
+## Frequently asked questions
+
+### How do I keep controls visible while a menu is open?
+
+Set `controlsAutoHideDuration` to `Duration.zero` while the menu is open.
+Restore a positive duration when it closes. The default is five seconds of
+inactivity during playback. Pausing, scrubbing, holding a pointer or focusing
+a control suspends automatic hiding. Viewers can still hide controls manually.
+
+### Can I keep my existing video_player controller?
+
+Yes on native platforms. Pass your controller and its matching source to
+`Cineplay`. For code shared with the web, import
+`package:cineplay/video_player.dart` to select the browser controller on web.
+
+### Which video formats work?
+
+Playback depends on the platform decoder and the codecs inside the file.
+An MP4 extension alone does not guarantee playback. For local files on native
+platforms, [cineplay_codecs](https://pub.dev/packages/cineplay_codecs) offers
+optional software decoding. Browsers use their own decoders.
+
+### Can I use Cineplay with only the Flutter SDK?
+
+Web-only projects can [export a Flutter SDK-only package](https://github.com/iebb/cineplay/blob/master/docs/web.md).
+The standard package depends on `video_player` for native controllers and
+`multi_window_manager` for desktop windows.
+
+### How do I upgrade from 1.0?
+
+Old names remain Dart aliases. You can migrate one call site at a time.
+
+| Existing name | Preferred name |
+| --- | --- |
+| `FVideoPlayer` | `Cineplay` |
+| `FVideoSource` | `CineplaySource` |
+| `FVideoChapter` | `CineplayChapter` |
+| `FVideoPlayerLabels` | `CineplayLabels` |
+| `FVideoChromeScope` | `CineplayChromeScope` |
+| `FVideoPictureInPicture` | `CineplayPictureInPicture` (in `cineplay_pip`) |
+
+Cineplay began as the video player in [Mithka](https://github.com/iebb/mithka)
+and runs independently in Flutter apps.
 
 [Contributing](CONTRIBUTING.md) · [BSD 3-Clause license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md)

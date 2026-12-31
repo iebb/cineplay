@@ -54,7 +54,7 @@ bool isExampleSourceAvailable(
   ExampleSourceMode.file => !isWeb && filePath.isNotEmpty,
 };
 
-FVideoSource sourceForExampleMode(
+CineplaySource sourceForExampleMode(
   ExampleSourceMode mode, {
   String networkUrl = sampleVideo,
   String assetPath = configuredAssetVideo,
@@ -62,7 +62,7 @@ FVideoSource sourceForExampleMode(
 }) => switch (mode) {
   ExampleSourceMode.network ||
   ExampleSourceMode.ownedController ||
-  ExampleSourceMode.controllerBuilder => FVideoSource.network(networkUrl),
-  ExampleSourceMode.asset => FVideoSource.asset(assetPath),
-  ExampleSourceMode.file => FVideoSource.file(filePath),
+  ExampleSourceMode.controllerBuilder => CineplaySource.network(networkUrl),
+  ExampleSourceMode.asset => CineplaySource.asset(assetPath),
+  ExampleSourceMode.file => CineplaySource.file(filePath),
 };

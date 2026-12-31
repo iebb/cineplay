@@ -14,7 +14,7 @@ export 'example_sources.dart' show sampleVideo;
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final child = await FVideoDesktopWindows.initialize(arguments);
+  final child = await CineplayDesktopWindows.initialize(arguments);
   if (child != null) {
     runApp(ExampleWindow(arguments: child));
     return;
@@ -52,11 +52,11 @@ class _ExampleHomeState extends State<_ExampleHome> {
   // A stable identity prevents unrelated parent rebuilds from replacing the
   // controller created by this factory.
   // ignore: prefer_function_declarations_over_variables
-  late final FVideoControllerBuilder _controllerBuilder = (source) =>
+  late final CineplayControllerBuilder _controllerBuilder = (source) =>
       source.createController(
         videoPlayerOptionsOverride: _playerOwnedLifecycleOptions,
       );
-  late final _ownedController = const FVideoSource.network(
+  late final _ownedController = const CineplaySource.network(
     sampleVideo,
   ).createController(videoPlayerOptionsOverride: _playerOwnedLifecycleOptions);
   ExampleSourceMode _mode = ExampleSourceMode.network;
@@ -76,7 +76,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
 
   @override
   void dispose() {
-    if (_pictureInPicture) unawaited(FVideoPictureInPicture.stop());
+    if (_pictureInPicture) unawaited(CineplayPictureInPicture.stop());
     unawaited(_ownedController.dispose());
     super.dispose();
   }
@@ -153,7 +153,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
                         status: _status,
                         customChrome: _customChrome,
                         windowEnabled:
-                            fVideoSupportsDesktopVideoWindows &&
+                            cineplaySupportsDesktopVideoWindows &&
                             _mode != ExampleSourceMode.asset,
                         onToggleChrome: () =>
                             setState(() => _customChrome = !_customChrome),
@@ -186,8 +186,8 @@ class _ExampleHomeState extends State<_ExampleHome> {
     autoplay: false,
     isFullscreen: _fullscreen,
     interactionMode: _customChrome
-        ? FVideoInteractionMode.delegateToChrome
-        : FVideoInteractionMode.builtIn,
+        ? CineplayInteractionMode.delegateToChrome
+        : CineplayInteractionMode.builtIn,
     chromeBuilder: _customChrome
         ? (context, scope) => _ExampleCustomChrome(scope: scope)
         : null,
@@ -223,20 +223,20 @@ class _ExampleHomeState extends State<_ExampleHome> {
   Uri? get _pictureInPictureUri {
     final source = sourceForExampleMode(_mode);
     return switch (source.kind) {
-      FVideoSourceKind.network => Uri.tryParse(source.location),
-      FVideoSourceKind.file => Uri.file(source.location),
-      FVideoSourceKind.asset => null,
+      CineplaySourceKind.network => Uri.tryParse(source.location),
+      CineplaySourceKind.file => Uri.file(source.location),
+      CineplaySourceKind.asset => null,
     };
   }
 
   Future<void> _refreshPictureInPictureSupport() async {
-    final supported = await FVideoPictureInPicture.isSupported();
+    final supported = await CineplayPictureInPicture.isSupported();
     if (mounted) setState(() => _pictureInPictureSupported = supported);
   }
 
   Future<void> _setPictureInPicture(bool enabled) async {
     if (!enabled) {
-      await FVideoPictureInPicture.stop();
+      await CineplayPictureInPicture.stop();
       if (mounted) setState(() => _pictureInPicture = false);
       return;
     }
@@ -246,7 +246,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
       return;
     }
     final value = controller.value;
-    final started = await FVideoPictureInPicture.start(
+    final started = await CineplayPictureInPicture.start(
       id: _pipSessionId,
       uri: uri,
       position: value.position,
@@ -257,9 +257,9 @@ class _ExampleHomeState extends State<_ExampleHome> {
       videoSize: value.size.isEmpty ? const Size(16, 9) : value.size,
       onActionRequested: (action) async {
         switch (action) {
-          case FVideoPictureInPictureAction.play:
+          case CineplayPictureInPictureAction.play:
             await controller.play();
-          case FVideoPictureInPictureAction.pause:
+          case CineplayPictureInPictureAction.pause:
             await controller.pause();
         }
       },
@@ -274,7 +274,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
       },
     );
     if (!started) return;
-    if (!FVideoPictureInPicture.keepsFlutterPlayerInActivity) {
+    if (!CineplayPictureInPicture.keepsFlutterPlayerInActivity) {
       await controller.pause();
     }
     if (mounted) {
@@ -287,7 +287,7 @@ class _ExampleHomeState extends State<_ExampleHome> {
 
   Future<void> _restorePictureInPictureSnapshot(
     VideoPlayerController controller,
-    FVideoPictureInPictureSnapshot snapshot,
+    CineplayPictureInPictureSnapshot snapshot,
   ) async {
     await controller.seekTo(snapshot.position);
     await controller.setPlaybackSpeed(snapshot.speed);
@@ -300,12 +300,12 @@ class _ExampleHomeState extends State<_ExampleHome> {
   }
 
   Future<void> _openWindow() async {
-    if (!fVideoSupportsDesktopVideoWindows) return;
+    if (!cineplaySupportsDesktopVideoWindows) return;
     final uri = _mode == ExampleSourceMode.file
         ? Uri.file(configuredFileVideo)
         : Uri.parse(sampleVideo);
-    final id = await FVideoDesktopWindows.instance.open(
-      FVideoDesktopWindowArguments(
+    final id = await CineplayDesktopWindows.instance.open(
+      CineplayDesktopWindowArguments(
         uri: uri,
         title: '${_mode.label} video',
         width: 1280,
@@ -454,7 +454,7 @@ class _PlayerFooter extends StatelessWidget {
 class _ExampleCustomChrome extends StatelessWidget {
   const _ExampleCustomChrome({required this.scope});
 
-  final FVideoChromeScope scope;
+  final CineplayChromeScope scope;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -560,7 +560,7 @@ class _ExampleCustomChrome extends StatelessWidget {
 class _ExampleTopTrailingActions extends StatefulWidget {
   const _ExampleTopTrailingActions({required this.scope});
 
-  final FVideoChromeScope scope;
+  final CineplayChromeScope scope;
 
   @override
   State<_ExampleTopTrailingActions> createState() =>
@@ -820,7 +820,7 @@ class _DemoButtonState extends State<_DemoButton> {
 class ExampleWindow extends StatelessWidget {
   const ExampleWindow({super.key, required this.arguments});
 
-  final FVideoDesktopWindowArguments arguments;
+  final CineplayDesktopWindowArguments arguments;
 
   @override
   Widget build(BuildContext context) => CineplayTheme(
@@ -830,7 +830,7 @@ class ExampleWindow extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: arguments.title,
       pageRouteBuilder: _buildPageRoute,
-      home: FVideoDesktopWindowHost(
+      home: CineplayDesktopWindowHost(
         initialArguments: arguments,
         builder: (context, arguments) =>
             _ExampleWindowPlayer(arguments: arguments),
@@ -850,23 +850,23 @@ PageRoute<T> _buildPageRoute<T>(
 class _ExampleWindowPlayer extends StatelessWidget {
   const _ExampleWindowPlayer({required this.arguments});
 
-  final FVideoDesktopWindowArguments arguments;
+  final CineplayDesktopWindowArguments arguments;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: FVideoDesktopWindows.currentWindowFullscreen,
+    valueListenable: CineplayDesktopWindows.currentWindowFullscreen,
     builder: (context, fullscreen, _) => ColoredBox(
       color: _Palette.black,
       child: Cineplay(
-        source: FVideoSource.uri(arguments.uri),
+        source: CineplaySource.uri(arguments.uri),
         width: arguments.width,
         height: arguments.height,
         initialMuted: arguments.muted,
         autofocus: true,
         isFullscreen: fullscreen,
-        onClose: FVideoDesktopWindows.closeCurrentWindow,
+        onClose: CineplayDesktopWindows.closeCurrentWindow,
         onFullscreenChanged: (value) =>
-            unawaited(FVideoDesktopWindows.setCurrentWindowFullscreen(value)),
+            unawaited(CineplayDesktopWindows.setCurrentWindowFullscreen(value)),
       ),
     ),
   );
@@ -882,7 +882,7 @@ String _format(Duration duration) {
 /// chrome, settings menu, and app-owned popovers stay consistent.
 const exampleTheme = CineplayThemeData(
   accentColor: _Palette.accent,
-  chrome: FVideoChromeStyle(
+  chrome: CineplayChromeStyle(
     foregroundColor: _Palette.text,
     focusColor: _Palette.accent,
     hoverColor: Color(0x1FFFFFFF),

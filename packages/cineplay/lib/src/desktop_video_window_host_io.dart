@@ -8,10 +8,10 @@ import 'desktop_video_window_arguments.dart';
 import 'desktop_video_window_layout.dart';
 
 Widget buildDesktopWindowHost({
-  required FVideoDesktopWindowArguments initialArguments,
+  required CineplayDesktopWindowArguments initialArguments,
   required Widget Function(
     BuildContext context,
-    FVideoDesktopWindowArguments arguments,
+    CineplayDesktopWindowArguments arguments,
   )
   builder,
   WidgetBuilder? loadingBuilder,
@@ -28,7 +28,7 @@ Widget buildDesktopWindowHost({
       ),
       minimumSize: desktopVideoMinimumWindowSize,
       center: true,
-      title: FVideoDesktopWindowArguments.normalizeTitle(
+      title: CineplayDesktopWindowArguments.normalizeTitle(
         initialArguments.title,
       ),
     ),
@@ -47,7 +47,7 @@ Widget buildDesktopWindowHost({
   );
 }
 
-FVideoDesktopWindowArguments? _tryParseArguments(
+CineplayDesktopWindowArguments? _tryParseArguments(
   Object? source, {
   required String windowType,
 }) {
@@ -59,7 +59,10 @@ FVideoDesktopWindowArguments? _tryParseArguments(
   };
   return encoded == null
       ? null
-      : FVideoDesktopWindowArguments.tryParse(encoded, windowType: windowType);
+      : CineplayDesktopWindowArguments.tryParse(
+          encoded,
+          windowType: windowType,
+        );
 }
 
 class _ConfiguredWindow extends StatefulWidget {
@@ -69,10 +72,10 @@ class _ConfiguredWindow extends StatefulWidget {
     required this.builder,
   });
 
-  final FVideoDesktopWindowArguments arguments;
+  final CineplayDesktopWindowArguments arguments;
   final Widget Function(
     BuildContext context,
-    FVideoDesktopWindowArguments arguments,
+    CineplayDesktopWindowArguments arguments,
   )
   builder;
 
@@ -100,7 +103,7 @@ class _ConfiguredWindowState extends State<_ConfiguredWindow> {
         ),
       );
       await window.setTitle(
-        FVideoDesktopWindowArguments.normalizeTitle(widget.arguments.title),
+        CineplayDesktopWindowArguments.normalizeTitle(widget.arguments.title),
       );
       await window.center();
     } on Object {

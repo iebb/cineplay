@@ -5,10 +5,10 @@ import 'desktop_video_window_host_stub.dart'
     if (dart.library.io) 'desktop_video_window_host_io.dart'
     as implementation;
 
-typedef FVideoDesktopWindowBuilder =
+typedef CineplayDesktopWindowBuilder =
     Widget Function(
       BuildContext context,
-      FVideoDesktopWindowArguments arguments,
+      CineplayDesktopWindowArguments arguments,
     );
 
 /// Hosts the content of an independent desktop video window.
@@ -18,16 +18,16 @@ typedef FVideoDesktopWindowBuilder =
 /// receives the new arguments in a fresh subtree, so the old player/controller
 /// is disposed before a different URI is opened. Other platforms and the
 /// portable stub render the initial content directly.
-class FVideoDesktopWindowHost extends StatelessWidget {
-  const FVideoDesktopWindowHost({
+class CineplayDesktopWindowHost extends StatelessWidget {
+  const CineplayDesktopWindowHost({
     super.key,
     required this.initialArguments,
     required this.builder,
     this.loadingBuilder,
   });
 
-  final FVideoDesktopWindowArguments initialArguments;
-  final FVideoDesktopWindowBuilder builder;
+  final CineplayDesktopWindowArguments initialArguments;
+  final CineplayDesktopWindowBuilder builder;
   final WidgetBuilder? loadingBuilder;
 
   @override
@@ -37,3 +37,9 @@ class FVideoDesktopWindowHost extends StatelessWidget {
     loadingBuilder: loadingBuilder,
   );
 }
+
+/// Compatibility name for [CineplayDesktopWindowBuilder].
+typedef FVideoDesktopWindowBuilder = CineplayDesktopWindowBuilder;
+
+/// Compatibility name for [CineplayDesktopWindowHost].
+typedef FVideoDesktopWindowHost = CineplayDesktopWindowHost;

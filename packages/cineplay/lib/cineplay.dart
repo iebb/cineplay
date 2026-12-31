@@ -1,3 +1,8 @@
+/// Flutter video playback with customizable controls and keyboard shortcuts.
+///
+/// Start with [Cineplay] and a [CineplaySource]. Add [CineplayChapter] markers,
+/// cache seek previews with [CineplayThumbnailCache], or build controls using
+/// [CineplayChromeScope]. See the [example app](https://github.com/iebb/cineplay/tree/master/packages/cineplay/example).
 library;
 
 export 'src/cineplay_icon.dart';

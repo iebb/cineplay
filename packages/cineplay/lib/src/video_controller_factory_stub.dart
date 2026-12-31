@@ -6,6 +6,6 @@ VideoPlayerController createFileVideoController({
   required Future<ClosedCaptionFile>? closedCaptionFile,
   required VideoPlayerOptions? videoPlayerOptions,
 }) => throw UnsupportedError(
-  'FVideoSource.file is not supported on this platform. '
+  'CineplaySource.file is not supported on this platform. '
   'Supply a VideoPlayerController or controllerBuilder to Cineplay.',
 );

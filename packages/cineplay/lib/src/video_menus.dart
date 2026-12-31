@@ -291,17 +291,17 @@ class CineplaySettingsMenu extends StatelessWidget {
     this.maxHeight = 360,
   });
 
-  final FVideoChromeScope scope;
+  final CineplayChromeScope scope;
   final List<double> speeds;
-  final List<FVideoQualityOption> qualities;
+  final List<CineplayQualityOption> qualities;
   final String? selectedQualityId;
-  final ValueChanged<FVideoQualityOption>? onSelectQuality;
-  final List<FVideoAudioTrack> audioTracks;
+  final ValueChanged<CineplayQualityOption>? onSelectQuality;
+  final List<CineplayAudioTrack> audioTracks;
   final int? selectedAudioTrackId;
-  final ValueChanged<FVideoAudioTrack>? onSelectAudioTrack;
-  final List<FVideoSubtitleTrack> subtitleTracks;
+  final ValueChanged<CineplayAudioTrack>? onSelectAudioTrack;
+  final List<CineplaySubtitleTrack> subtitleTracks;
   final int? selectedSubtitleTrackId;
-  final ValueChanged<FVideoSubtitleTrack?>? onSelectSubtitleTrack;
+  final ValueChanged<CineplaySubtitleTrack?>? onSelectSubtitleTrack;
   final VoidCallback? onCaptureFrame;
 
   /// Overrides [CineplayThemeData.accentColor] for this menu only.

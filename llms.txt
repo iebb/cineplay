@@ -1,0 +1,17 @@
+# Cineplay
+
+> Cineplay is a Flutter video player for Android, iOS, macOS, Windows, Linux and web. It uses video_player controllers on native platforms and the browser video element on web.
+
+## Start here
+
+- [Flutter package](https://pub.dev/packages/cineplay): installation, supported platforms and migration from FVideoPlayer and FVideoSource.
+- [Quick start](https://raw.githubusercontent.com/iebb/cineplay/master/packages/cineplay/example/lib/quick_start.dart): runnable Flutter entry point.
+- [API reference](https://pub.dev/documentation/cineplay/latest/cineplay/): Cineplay, CineplaySource, controls, themes, captions, chapters and desktop windows.
+- [Integration guide](https://raw.githubusercontent.com/iebb/cineplay/master/packages/cineplay/README.md): controller ownership, keyboard shortcuts, seek previews and custom controls.
+- [Web-only export](https://raw.githubusercontent.com/iebb/cineplay/master/docs/web.md): Flutter SDK-only path dependency for JavaScript and Wasm.
+
+## Optional packages
+
+- [cineplay_pip](https://pub.dev/packages/cineplay_pip): native picture-in-picture for Android, iOS and macOS.
+- [cineplay_linux](https://pub.dev/packages/cineplay_linux): GStreamer playback on Linux.
+- [cineplay_codecs](https://pub.dev/packages/cineplay_codecs): native software decoding for local media.

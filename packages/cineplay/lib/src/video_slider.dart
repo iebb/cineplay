@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// A compact video timeline without Material or Cupertino slider assets.
-class FVideoSlider extends StatefulWidget {
-  const FVideoSlider({
+class CineplaySlider extends StatefulWidget {
+  const CineplaySlider({
     super.key,
     required this.value,
     required this.trackHeight,
@@ -65,17 +65,17 @@ class FVideoSlider extends StatefulWidget {
   final FocusNode? focusNode;
 
   @override
-  State<FVideoSlider> createState() => _FVideoSliderState();
+  State<CineplaySlider> createState() => _CineplaySliderState();
 }
 
-class _FVideoSliderState extends State<FVideoSlider> {
+class _CineplaySliderState extends State<CineplaySlider> {
   double? _interactionValue;
   double? _keyboardValue;
   bool _focused = false;
   bool _keyboardInteractionActive = false;
 
   @override
-  void didUpdateWidget(covariant FVideoSlider oldWidget) {
+  void didUpdateWidget(covariant CineplaySlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     final keyboardValue = _keyboardValue;
     if (keyboardValue != null &&
@@ -295,7 +295,7 @@ class _FVideoSliderState extends State<FVideoSlider> {
                 // is no active slider interaction to clean up.
                 onHorizontalDragCancel: enabled ? _end : null,
                 child: CustomPaint(
-                  painter: _FVideoSliderPainter(
+                  painter: _CineplaySliderPainter(
                     value: value,
                     bufferedValue: widget.bufferedValue,
                     trackHeight: widget.trackHeight,
@@ -320,8 +320,8 @@ class _FVideoSliderState extends State<FVideoSlider> {
   );
 }
 
-class _FVideoSliderPainter extends CustomPainter {
-  const _FVideoSliderPainter({
+class _CineplaySliderPainter extends CustomPainter {
+  const _CineplaySliderPainter({
     required this.value,
     required this.bufferedValue,
     required this.trackHeight,
@@ -458,7 +458,7 @@ class _FVideoSliderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FVideoSliderPainter oldDelegate) =>
+  bool shouldRepaint(_CineplaySliderPainter oldDelegate) =>
       oldDelegate.value != value ||
       oldDelegate.bufferedValue != bufferedValue ||
       oldDelegate.trackHeight != trackHeight ||
@@ -481,3 +481,6 @@ class _FVideoSliderPainter extends CustomPainter {
     return true;
   }
 }
+
+/// Compatibility name for [CineplaySlider].
+typedef FVideoSlider = CineplaySlider;
