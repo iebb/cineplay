@@ -896,11 +896,17 @@ void main() {
     expect(controller.value.playbackSpeed, 1.5);
 
     final retainedActions = scope!.actions;
+    controller.seekGate = Completer<void>();
+    final seeking = retainedActions.seekTo(const Duration(seconds: 55));
+    await tester.pump();
     final playCalls = controller.playCalls;
     final pauseCalls = controller.pauseCalls;
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(controller.disposed, isFalse);
+    controller.seekGate!.complete();
+    await seeking;
+    expect(tester.takeException(), isNull);
     await retainedActions.togglePlayback();
     expect(controller.playCalls, playCalls);
     expect(controller.pauseCalls, pauseCalls);
@@ -2715,6 +2721,7 @@ class _FakeVideoPlayerController extends VideoPlayerController {
   final Size videoSize;
   final Object? setLoopingError;
   Completer<void>? pauseGate;
+  Completer<void>? seekGate;
   Completer<void>? setLoopingGate;
   int initializeCalls = 0;
   int playCalls = 0;
@@ -2759,6 +2766,7 @@ class _FakeVideoPlayerController extends VideoPlayerController {
 
   @override
   Future<void> seekTo(Duration position) async {
+    if (seekGate != null) await seekGate!.future;
     final clamped = position < Duration.zero
         ? Duration.zero
         : position > value.duration

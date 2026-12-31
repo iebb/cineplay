@@ -1433,7 +1433,8 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
   }
 
   void _showControls() {
-    if (!widget.controlsEnabled) return;
+    // A seek or playback command may finish after the surface has closed.
+    if (!mounted || !widget.controlsEnabled) return;
     if (!_controlsVisible) setState(() => _controlsVisible = true);
     _scheduleHide();
   }
@@ -1555,7 +1556,7 @@ class _CineplayState extends State<Cineplay> with WidgetsBindingObserver {
         ? duration
         : position;
     await _runCommand(() => controller.seekTo(target));
-    _showControls();
+    if (identical(controller, _controller)) _showControls();
   }
 
   Future<void> _setVolume(double value) async {
