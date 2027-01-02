@@ -1,3 +1,8 @@
+## 1.1.1
+
+- Android, iOS and web apps can now [export a mobile package](https://github.com/iebb/cineplay/blob/v1.1.1/docs/mobile.md) without `multi_window_manager`. It keeps native thumbnails, controller types and the existing Dart API.
+- The standard package retains desktop window support. The web-only export still requires only Flutter.
+
 ## 1.1.0
 
 - Use `CineplaySource`, `CineplayChapter`, `CineplayChromeScope` and the other Cineplay types in new code. Existing `FVideo*` names remain aliases.

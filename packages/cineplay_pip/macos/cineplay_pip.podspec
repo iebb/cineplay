@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'cineplay_pip'
-  s.version          = '1.1.0'
+  s.version          = '1.1.1'
   s.summary          = 'Native Picture-in-Picture sessions for F Video Player.'
   s.description      = <<-DESC
 Picture-in-Picture playback handoff and restoration for macOS.

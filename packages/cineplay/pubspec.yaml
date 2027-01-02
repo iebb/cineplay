@@ -1,6 +1,6 @@
 name: cineplay
 description: Flutter video player with custom controls, captions, chapters, seek previews and keyboard shortcuts for Android, iOS, web, Windows, macOS and Linux.
-version: 1.1.0
+version: 1.1.1
 homepage: https://github.com/iebb/cineplay
 repository: https://github.com/iebb/cineplay
 issue_tracker: https://github.com/iebb/cineplay/issues

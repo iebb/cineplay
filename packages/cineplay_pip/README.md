@@ -20,7 +20,7 @@ controller through the [Dart session API](https://pub.dev/documentation/cineplay
 
 ```yaml
 dependencies:
-  cineplay_pip: ^1.1.0
+  cineplay_pip: ^1.1.1
 ```
 
 In 1.1, `CineplayPictureInPicture` is the preferred Dart name. Existing

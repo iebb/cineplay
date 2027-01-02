@@ -1,3 +1,7 @@
+## 1.1.1
+
+- Companion release for Cineplay 1.1.1. Picture-in-picture works with both the standard player and the mobile export. No API or native behavior changes.
+
 ## 1.1.0
 
 - Use `CineplayPictureInPicture`, `CineplayPictureInPictureSnapshot` and the matching action and callback types. All `FVideoPictureInPicture*` Dart names remain aliases.
